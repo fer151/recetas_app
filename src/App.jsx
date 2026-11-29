@@ -2,6 +2,7 @@ import { useState } from "react";
 import { BrowserRouter, Routes, Route, NavLink } from "react-router-dom";
 import Inicio from "./pages/Inicio";
 import Ingredientes from "./pages/Ingredientes";
+import Recetas from "./pages/Recetas";
 
 // Pantallas que se construyen en los siguientes pasos
 function Pendiente({ titulo }) {
@@ -67,6 +68,7 @@ export default function App() {
         <main className="contenido">
           <Routes>
             <Route path="/" element={<Inicio />} />
+            <Route path="/recetas/:categoria" element={<Recetas />} />
             <Route path="/ingredientes" element={<Ingredientes />} />
             <Route path="/top" element={<Pendiente titulo="Mis top recetas" />} />
             <Route path="/compras" element={<Pendiente titulo="Lista de compras" />} />
