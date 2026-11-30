@@ -5,7 +5,9 @@ import {
   INGREDIENTES_SUGERIDOS,
 } from "../data/ingredientes";
 
-const API_URL = "http://localhost:3000/api";
+const API_URL = import.meta.env.DEV
+  ? "http://localhost:3000/api"
+  : "/api";
 const INGREDIENTE_PERSONALIZADO = "__ingrediente_personalizado__";
 
 const nuevoIngrediente = () => ({

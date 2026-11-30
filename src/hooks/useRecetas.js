@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { CATEGORIAS, RECETAS } from "../data/recetasMock";
 
-const API_URL = "http://localhost:3000/api/recetas";
+const API_URL = import.meta.env.DEV
+  ? "http://localhost:3000/api/recetas"
+  : "/api/recetas";
 
 const normalizar = (texto = "") =>
   String(texto).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
