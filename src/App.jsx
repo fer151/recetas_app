@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, NavLink } from "react-router-dom";
 import Inicio from "./pages/Inicio";
 import Ingredientes from "./pages/Ingredientes";
 import Recetas from "./pages/Recetas";
+import AgregarReceta from "./pages/AgregarReceta";
 
 // Pantallas que se construyen en los siguientes pasos
 function Pendiente({ titulo }) {
@@ -20,6 +21,7 @@ const menu = [
   { ruta: "/ingredientes", texto: "MIS INGREDIENTES", imagen: "/imagenes/ingredientes.jpg" },
   { ruta: "/top", texto: "MIS TOP RECETAS", emoji: "⭐" },
   { ruta: "/compras", texto: "LISTA DE COMPRAS", emoji: "🛒" },
+  { ruta: "/agregar-receta", texto: "AGREGAR RECETA", emoji: "➕" },
 ];
 
 export default function App() {
@@ -72,6 +74,7 @@ export default function App() {
             <Route path="/ingredientes" element={<Ingredientes />} />
             <Route path="/top" element={<Pendiente titulo="Mis top recetas" />} />
             <Route path="/compras" element={<Pendiente titulo="Lista de compras" />} />
+            <Route path="/agregar-receta" element={<AgregarReceta />} />
           </Routes>
         </main>
       </div>

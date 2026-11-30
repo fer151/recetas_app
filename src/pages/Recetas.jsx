@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import "./Recetas.css";
-import { CATEGORIAS, RECETAS } from "../data/recetasMock";
+import { CATEGORIAS } from "../data/recetasMock";
+import { useRecetas } from "../hooks/useRecetas";
 
 // "1. Picar. 2. Sofreír." -> ["Picar.", "Sofreír."]
 const separarPasos = (texto) => texto.split(/\d+\.\s+/).filter(Boolean);
@@ -20,16 +21,20 @@ function Foto({ receta, clase }) {
   );
 }
 
-function PanelRecetas({ categoria }) {
+function PanelRecetas({ categoria, recetas, cargando, error }) {
   const esSorpresa = categoria.slug === "sorprendeme";
 
   // "Sorpréndeme" muestra todas las recetas; las demás, solo las de su categoría
-  const lista = esSorpresa ? RECETAS : RECETAS.filter((r) => r.categoria === categoria.slug);
+  const lista = esSorpresa
+    ? recetas
+    : recetas.filter((receta) => receta.categoria === categoria.slug);
 
   // Receta seleccionada (en Sorpréndeme empieza una al azar)
-  const [seleccionada, setSeleccionada] = useState(() =>
-    esSorpresa ? lista[Math.floor(Math.random() * lista.length)] : lista[0]
+  const [nombreSeleccionado, setNombreSeleccionado] = useState(() =>
+    esSorpresa ? lista[Math.floor(Math.random() * lista.length)]?.nombre : lista[0]?.nombre
   );
+  const seleccionada =
+    lista.find((receta) => receta.nombre === nombreSeleccionado) || lista[0];
   const [guardadas, setGuardadas] = useState([]);
 
   const guardada = seleccionada && guardadas.includes(seleccionada.id);
@@ -69,6 +74,13 @@ function PanelRecetas({ categoria }) {
         </div>
       </header>
 
+      {cargando && <p className="aviso-recetas">Cargando recetas guardadas…</p>}
+      {error && (
+        <p className="aviso-recetas" role="alert">
+          {error} Se muestran las recetas de ejemplo disponibles.
+        </p>
+      )}
+
       {lista.length === 0 ? (
         <p className="sin-resultados">Aún no hay recetas en esta categoría 🍽️</p>
       ) : (
@@ -80,7 +92,7 @@ function PanelRecetas({ categoria }) {
                 <button
                   type="button"
                   className={seleccionada?.id === r.id ? "receta-fila activa" : "receta-fila"}
-                  onClick={() => setSeleccionada(r)}
+                  onClick={() => setNombreSeleccionado(r.nombre)}
                 >
                   <Foto receta={r} clase="foto-mini" />
                   <span className="receta-fila-nombre">{r.nombre}</span>
@@ -104,15 +116,21 @@ function PanelRecetas({ categoria }) {
                   <strong>Ingredientes:</strong>{" "}
                   {seleccionada.ingredientes.map((i) => `${i.cantidad} de ${i.nombre.toLowerCase()}`).join(", ")}.
                 </p>
-                <p><strong>Porciones:</strong> {seleccionada.porciones}</p>
+                {seleccionada.porciones && (
+                  <p><strong>Porciones:</strong> {seleccionada.porciones}</p>
+                )}
                 <p><strong>Tiempo de preparación:</strong> {seleccionada.tiempo} min</p>
-                <p>
-                  <strong>Calificación:</strong>{" "}
-                  <span className="estrellas" aria-label={`${seleccionada.calificacion} de 5`}>
-                    {"★".repeat(seleccionada.calificacion)}
-                    <span className="estrellas-vacias">{"★".repeat(5 - seleccionada.calificacion)}</span>
-                  </span>
-                </p>
+                {seleccionada.calificacion && (
+                  <p>
+                    <strong>Calificación:</strong>{" "}
+                    <span className="estrellas" aria-label={`${seleccionada.calificacion} de 5`}>
+                      {"★".repeat(seleccionada.calificacion)}
+                      <span className="estrellas-vacias">
+                        {"★".repeat(5 - seleccionada.calificacion)}
+                      </span>
+                    </span>
+                  </p>
+                )}
 
                 <h3>Instrucciones de preparación:</h3>
                 <ol className="receta-pasos">
@@ -133,6 +151,7 @@ export default function Recetas() {
   // La URL trae la categoría: /recetas/almuerzo
   const { categoria: slug } = useParams();
   const categoria = CATEGORIAS.find((c) => c.slug === slug);
+  const { recetas, cargando, error } = useRecetas();
 
   if (!categoria) {
     return (
@@ -146,5 +165,13 @@ export default function Recetas() {
   }
 
   // key: al cambiar de categoría, el panel se reinicia por completo
-  return <PanelRecetas key={categoria.slug} categoria={categoria} />;
+  return (
+    <PanelRecetas
+      key={categoria.slug}
+      categoria={categoria}
+      recetas={recetas}
+      cargando={cargando}
+      error={error}
+    />
+  );
 }

@@ -1,4 +1,8 @@
 import { useState, useEffect } from "react";
+import {
+  INGREDIENTES_INICIALES,
+  INGREDIENTES_SUGERIDOS,
+} from "../data/ingredientes";
 
 // Dibujo (emoji) de cada ingrediente. Si no está en la lista, se usa una lata 🥫
 const EMOJIS = {
@@ -20,13 +24,8 @@ const EMOJIS = {
   crema: "🥛", yogur: "🥛", yogurt: "🥛",
 };
 
-// Ingredientes que se sugieren para agregar con un solo clic
-const SUGERENCIAS = ["Pan", "Arroz", "Pollo", "Cebolla", "Ajo", "Papa", "Limón", "Aguacate", "Pasta", "Mantequilla"];
-
 const POR_ESTANTE = 5;   // cuántos ingredientes caben en cada repisa
 const MIN_ESTANTES = 3;  // repisas mínimas que siempre se dibujan
-
-const INICIALES = ["Huevo", "Tomate", "Queso", "Leche"];
 
 // Quita acentos y mayúsculas para comparar ("Limón" = "limon")
 const normalizar = (texto) =>
@@ -59,7 +58,7 @@ function cargarGuardados() {
   } catch {
     // si falla, empezamos con los ingredientes de ejemplo
   }
-  return INICIALES.map(crear);
+  return INGREDIENTES_INICIALES.map(crear);
 }
 
 export default function Ingredientes() {
@@ -115,7 +114,9 @@ export default function Ingredientes() {
   );
 
   const nombresActuales = ingredientes.map((i) => normalizar(i.nombre));
-  const sugeridas = SUGERENCIAS.filter((s) => !nombresActuales.includes(normalizar(s))).slice(0, 6);
+  const sugeridas = INGREDIENTES_SUGERIDOS
+    .filter((s) => !nombresActuales.includes(normalizar(s)))
+    .slice(0, 6);
 
   return (
     <section className="seccion-con-fondo">
