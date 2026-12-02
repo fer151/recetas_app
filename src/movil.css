@@ -1,0 +1,351 @@
+/* =========================================================
+   VISTA PARA TELÉFONO (pantallas de 800px o menos)
+   Todo lo de este archivo vive dentro de la media query,
+   así que la versión de laptop no cambia.
+   ========================================================= */
+
+/* En laptop la barra superior y el velo no existen */
+.barra-movil,
+.velo {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  :root {
+    --alto-barra-movil: 54px;
+  }
+
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
+  /* "fixed" en el fondo falla en varios teléfonos */
+  body {
+    background-attachment: scroll;
+  }
+
+  /* Evita que el navegador haga zoom al tocar un campo */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  /* ---------- ESTRUCTURA ---------- */
+  .aplicacion {
+    display: block;
+    min-height: 100dvh;
+  }
+
+  .aplicacion .contenido {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 16px 14px 32px;
+  }
+
+  /* ---------- BARRA SUPERIOR ---------- */
+  .aplicacion .barra-movil {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: var(--alto-barra-movil);
+    padding: 0 14px;
+    background: linear-gradient(90deg, var(--celeste), var(--celeste-fuerte));
+    border-bottom: 3px solid var(--dorado);
+  }
+
+  .boton-menu-movil {
+    width: 42px;
+    height: 40px;
+    border-radius: 10px;
+    border: 2px solid var(--dorado);
+    background-color: var(--blanco);
+    color: var(--dorado-oscuro);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .boton-menu-movil:active {
+    background-color: var(--dorado);
+    color: var(--blanco);
+  }
+
+  .barra-movil-titulo {
+    font-family: var(--fuente-titulos, Georgia, serif);
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: 1.5px;
+    color: var(--dorado-oscuro);
+  }
+
+  /* ---------- MENÚ: cajón que se abre y se cierra ---------- */
+  .aplicacion .barra-lateral,
+  .aplicacion .barra-lateral.cerrada {
+    position: fixed;
+    top: var(--alto-barra-movil);
+    bottom: 0;
+    left: 0;
+    height: auto;
+    width: min(290px, 84vw);
+    padding: 16px 14px 24px;
+    overflow-y: auto;
+    z-index: 25;
+    box-shadow: none;
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 0.28s ease, visibility 0s linear 0.28s;
+  }
+
+  .aplicacion .barra-lateral.abierta {
+    transform: none;
+    visibility: visible;
+    box-shadow: 8px 0 28px rgba(0, 0, 0, 0.25);
+    transition: transform 0.28s ease, visibility 0s;
+  }
+
+  /* El botón ☰ de la barra superior reemplaza al del menú */
+  .aplicacion .barra-lateral .boton-hamburguesa {
+    display: none;
+  }
+
+  /* En el cajón los textos siempre se ven */
+  .aplicacion .barra-lateral .texto-menu,
+  .aplicacion .barra-lateral.cerrada .texto-menu {
+    display: inline;
+  }
+
+  .aplicacion .barra-lateral .opcion-menu {
+    padding: 14px 12px;
+    font-size: 14px;
+  }
+
+  .velo {
+    display: block;
+    position: fixed;
+    top: var(--alto-barra-movil);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    background: rgba(30, 40, 50, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+  }
+
+  .velo.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* ---------- INICIO ---------- */
+  .titulo-principal {
+    font-size: 30px;
+    letter-spacing: 2px;
+  }
+
+  .titulo-vista {
+    font-size: 26px;
+  }
+
+  .barra-busqueda {
+    margin-bottom: 22px;
+    padding: 5px;
+  }
+
+  .barra-busqueda input {
+    min-width: 0;
+    padding: 6px 12px;
+  }
+
+  .barra-busqueda .boton-dorado {
+    padding: 8px 14px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .cuadricula-categorias {
+    gap: 12px;
+  }
+
+  .tarjeta-categoria {
+    padding: 8px;
+    border-radius: 14px;
+  }
+
+  .tarjeta-categoria:hover {
+    transform: none;
+  }
+
+  .aplicacion .imagen-categoria,
+  .aplicacion .tarjeta-ancha .imagen-categoria {
+    height: 104px;
+    margin-bottom: 8px;
+  }
+
+  .tarjeta-categoria h2 {
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+
+  .resultados-recetas-lista {
+    grid-template-columns: 1fr;
+  }
+
+  /* ---------- FORMULARIOS Y CAJAS ---------- */
+  .caja {
+    padding: 16px;
+  }
+
+  .campo-texto {
+    min-width: 0;
+  }
+
+  /* ---------- MIS INGREDIENTES (alacena) ---------- */
+  .aplicacion .seccion-con-fondo {
+    min-height: calc(100dvh - var(--alto-barra-movil));
+    padding: 18px 12px;
+    border-radius: 14px;
+  }
+
+  .alacena {
+    padding: 10px;
+    border-width: 4px;
+  }
+
+  .alacena-letrero {
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 6px 14px;
+  }
+
+  .alacena-interior {
+    padding: 8px 8px 0;
+  }
+
+  .estante-objetos {
+    gap: 4px;
+    padding: 0;
+  }
+
+  .estante-tabla {
+    margin: 0 -8px;
+  }
+
+  /* Cinco ingredientes por repisa, siempre caben en el ancho */
+  .aplicacion .ingrediente-estante {
+    flex: 0 0 auto;
+    width: calc((100% - 16px) / 5);
+    min-width: 0;
+  }
+
+  .aplicacion .ingrediente-dibujo {
+    font-size: 32px;
+  }
+
+  .ingrediente-nombre {
+    font-size: 10px;
+    padding: 1px 4px;
+  }
+
+  /* ---------- RECETAS: lista O detalle ---------- */
+  .aplicacion .recetas-encabezado {
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .aplicacion .recetas-volver {
+    justify-self: start;
+  }
+
+  .aplicacion .recetas-titulo {
+    font-size: 28px;
+  }
+
+  .aplicacion .recetas-acciones {
+    justify-self: stretch;
+    width: 100%;
+  }
+
+  .recetas-acciones .boton-contorno,
+  .recetas-acciones .boton-dorado {
+    flex: 1;
+    padding: 9px 10px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .aplicacion .recetas-vista {
+    display: block;
+  }
+
+  .recetas-lista {
+    gap: 10px;
+  }
+
+  .receta-fila {
+    gap: 12px;
+    padding: 8px 12px 8px 8px;
+  }
+
+  .receta-fila:hover {
+    transform: none;
+  }
+
+  /* Flecha que indica que la fila abre la receta */
+  .receta-fila::after {
+    content: "›";
+    margin-left: auto;
+    font-size: 28px;
+    line-height: 1;
+    color: var(--dorado);
+  }
+
+  .aplicacion .foto-mini {
+    width: 84px;
+    height: 62px;
+  }
+
+  .receta-fila-nombre {
+    font-size: 16px;
+  }
+
+  .recetas-atras {
+    display: inline-flex;
+    align-items: center;
+    margin-bottom: 14px;
+    padding: 8px 16px;
+    background-color: var(--blanco);
+    color: var(--dorado-oscuro);
+    border: 2px solid var(--dorado);
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .recetas-atras:active {
+    background-color: var(--dorado);
+    color: var(--blanco);
+  }
+
+  .aplicacion .foto-grande {
+    height: 210px;
+    border-radius: 16px;
+  }
+
+  .receta-datos {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .receta-datos h2 {
+    font-size: 23px;
+  }
+}

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, NavLink } from "react-router-dom";
 import Inicio from "./pages/Inicio";
 import Ingredientes from "./pages/Ingredientes";
 import Recetas from "./pages/Recetas";
 import AgregarReceta from "./pages/AgregarReceta";
+import "./movil.css";
 
 // Pantallas que se construyen en los siguientes pasos
 function Pendiente({ titulo }) {
@@ -28,10 +29,36 @@ export default function App() {
   // Controla si la barra lateral está contraída o expandida
   const [cerrada, setCerrada] = useState(false);
 
+  const [abierta, setAbierta] = useState(false);
+
+useEffect(() => {
+  if (!abierta) return;
+  const alTeclear = (e) => e.key === "Escape" && setAbierta(false);
+  document.addEventListener("keydown", alTeclear);
+  document.body.style.overflow = "hidden";
+  return () => {
+    document.removeEventListener("keydown", alTeclear);
+    document.body.style.overflow = "";
+  };
+}, [abierta]);
+
   return (
     <BrowserRouter>
       <div className="aplicacion">
-        <aside className={cerrada ? "barra-lateral cerrada" : "barra-lateral"}>
+        <header className="barra-movil">
+          <button type="button" className="boton-menu-movil"
+            onClick={() => setAbierta(!abierta)}
+            aria-label={abierta ? "Cerrar menú" : "Abrir menú"}
+            aria-expanded={abierta} aria-controls="menu-principal">
+            {abierta ? "✕" : "☰"}
+          </button>
+          <span className="barra-movil-titulo">COCINA FÁCIL</span>
+        </header>
+
+        <div className={abierta ? "velo visible" : "velo"}
+          onClick={() => setAbierta(false)} aria-hidden="true" />
+
+        <aside id="menu-principal" className={"barra-lateral" + (cerrada ? " cerrada" : "") + (abierta ? " abierta" : "")}>
           <button
             className="boton-hamburguesa"
             onClick={() => setCerrada(!cerrada)}
@@ -43,6 +70,7 @@ export default function App() {
           <nav className="menu-vertical">
             {menu.map((opcion) => (
               <NavLink
+                onClick={() => setAbierta(false)}
                 key={opcion.ruta}
                 to={opcion.ruta}
                 end={opcion.ruta === "/"}

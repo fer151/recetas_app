@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import "./Recetas.css";
 import { CATEGORIAS } from "../data/recetasMock";
 import { useRecetas } from "../hooks/useRecetas";
+import { useEsMovil } from "../hooks/useEsMovil";
 
 // "1. Picar. 2. Sofreír." -> ["Picar.", "Sofreír."]
 const separarPasos = (texto) => texto.split(/\d+\.\s+/).filter(Boolean);
@@ -38,6 +39,19 @@ function PanelRecetas({ categoria, recetas, cargando, error }) {
   const [guardadas, setGuardadas] = useState([]);
 
   const guardada = seleccionada && guardadas.includes(seleccionada.id);
+  const esMovil = useEsMovil();
+  const [detalleAbierto, setDetalleAbierto] = useState(esSorpresa);
+  const verLista = !esMovil || !detalleAbierto;
+  const verDetalle = !esMovil || detalleAbierto;
+
+  function abrirReceta(nombre) {
+    setNombreSeleccionado(nombre);
+    if (esMovil) { setDetalleAbierto(true); window.scrollTo({ top: 0 }); }
+  }
+  function volverALista() {
+    setDetalleAbierto(false);
+    window.scrollTo({ top: 0 });
+  }
 
   function alternarGuardada() {
     setGuardadas((prev) =>
