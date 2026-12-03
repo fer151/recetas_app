@@ -1,3 +1,33 @@
+.banner-autor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.banner-autor.chef {
+  background: linear-gradient(90deg, #fff5cf, #fdfaf0);
+  border: 2px solid var(--dorado);
+  color: var(--dorado-oscuro);
+}
+
+.banner-autor.personal {
+  background: var(--celeste);
+  border: 2px solid var(--celeste-fuerte);
+  color: var(--texto);
+}
+
+.banner-autor a {
+  color: var(--dorado-oscuro);
+  font-weight: 800;
+}
+
 .formulario-receta {
   display: grid;
   gap: 18px;
@@ -40,7 +70,7 @@
 
 .ingredientes-form-receta {
   display: grid;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
   padding: 16px;
   border: 1px solid var(--celeste-fuerte);
@@ -53,10 +83,18 @@
   font-weight: 800;
 }
 
+.bloque-ingrediente-receta {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--celeste-fuerte);
+}
+
 .fila-ingrediente-receta {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto;
   gap: 10px;
+  align-items: start;
 }
 
 .selector-ingrediente-receta {
@@ -65,8 +103,25 @@
   min-width: 0;
 }
 
+.cantidad-ingrediente-receta {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.campo-numero-cantidad {
+  min-width: 0;
+  border-radius: 12px;
+}
+
+.vista-previa-ingrediente {
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
 .boton-quitar-ingrediente {
-  padding: 8px 12px;
+  padding: 10px 14px;
   border: 1px solid #d9534f;
   border-radius: 20px;
   color: #a52c28;
@@ -88,13 +143,17 @@
 }
 
 .formulario-receta button:disabled {
-  cursor: wait;
-  opacity: 0.7;
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
-@media (max-width: 650px) {
+@media (max-width: 750px) {
   .campos-receta-dos,
   .fila-ingrediente-receta {
     grid-template-columns: 1fr;
+  }
+
+  .cantidad-ingrediente-receta {
+    grid-template-columns: 95px minmax(0, 1fr);
   }
 }
