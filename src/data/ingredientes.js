@@ -11,4 +11,8 @@ export const INGREDIENTES_SUGERIDOS = [
   "Aguacate",
   "Pasta",
   "Mantequilla",
+  "Harina",
+  "Azúcar",
+  "Sal",
+  "Aceite",
 ];

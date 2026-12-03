@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { CATEGORIAS, RECETAS } from "../data/recetasMock";
 
-const API_URL = import.meta.env.DEV
-  ? "http://localhost:3000/api/recetas"
-  : "/api/recetas";
+const API_URL = "http://localhost:3000/api/recetas";
 
 const normalizar = (texto = "") =>
   String(texto).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -14,6 +12,9 @@ const SLUGS_CATEGORIA_BD = {
   cenas: "cena",
   postres: "postres",
   rapidas: "rapidas",
+  bebidas: "bebidas",
+  almuerzo: "almuerzo",
+  snack: "snack",
 };
 
 function adaptarRecetaLocal(receta) {
@@ -23,6 +24,9 @@ function adaptarRecetaLocal(receta) {
     id: `local-${receta.id}`,
     categoriaNombre: categoria?.nombre || "Sin categoría",
     categoriaOriginal: categoria?.nombre || "",
+    certificada: Boolean(receta.certificada),
+    autorNombre: receta.autorNombre || null,
+    autorTipo: receta.autorTipo || null,
   };
 }
 
@@ -43,15 +47,21 @@ function adaptarRecetaBD(receta) {
     descripcion: receta.descripcion || "",
     instrucciones: receta.instrucciones || "",
     tiempo: receta.tiempo_preparacion || 0,
-    porciones: null,
-    calificacion: null,
-    video: null,
+    porciones: receta.porciones ?? null,
+    calificacion: receta.calificacion ?? null,
+    video: receta.video_url || null,
     imagen: receta.imagen_url || "",
     emoji: "🍽️",
-    ingredientes: receta.ingredientes.map((ingrediente) => ({
-      nombre: ingrediente.nombre_ingrediente,
-      cantidad: ingrediente.cantidad,
-    })),
+    certificada: Boolean(receta.certificada),
+    autorId: receta.id_usuario ?? null,
+    autorNombre: receta.autor_nombre || null,
+    autorTipo: receta.autor_tipo || null,
+    ingredientes: Array.isArray(receta.ingredientes)
+      ? receta.ingredientes.map((ingrediente) => ({
+          nombre: ingrediente.nombre_ingrediente,
+          cantidad: ingrediente.cantidad,
+        }))
+      : [],
   };
 }
 
@@ -68,29 +78,30 @@ function combinarRecetas(recetasBD) {
     const clave = normalizar(receta.nombre);
     const local = combinadas.get(clave);
 
-    combinadas.set(clave, local
-      ? {
-          ...local,
-          ...receta,
-          imagen: receta.imagen || local.imagen,
-          emoji: local.emoji || receta.emoji,
-          porciones: local.porciones,
-          calificacion: local.calificacion,
-          video: local.video,
-          ingredientes: receta.ingredientes.length
-            ? receta.ingredientes
-            : local.ingredientes,
-        }
-      : receta);
+    combinadas.set(
+      clave,
+      local
+        ? {
+            ...local,
+            ...receta,
+            imagen: receta.imagen || local.imagen,
+            emoji: local.emoji || receta.emoji,
+            porciones: receta.porciones ?? local.porciones,
+            calificacion: receta.calificacion ?? local.calificacion,
+            video: receta.video || local.video,
+            ingredientes: receta.ingredientes.length
+              ? receta.ingredientes
+              : local.ingredientes,
+          }
+        : receta
+    );
   }
 
   return [...combinadas.values()];
 }
 
 export function useRecetas() {
-  const [recetas, setRecetas] = useState(() =>
-    RECETAS.map(adaptarRecetaLocal)
-  );
+  const [recetas, setRecetas] = useState(() => RECETAS.map(adaptarRecetaLocal));
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
@@ -99,18 +110,10 @@ export function useRecetas() {
 
     async function cargarRecetas() {
       try {
-        const respuesta = await fetch(API_URL);
-        if (!respuesta.ok) {
-          throw new Error("No se pudieron cargar las recetas de la base de datos.");
-        }
-
-        const recetasBD = await respuesta.json();
-        if (!Array.isArray(recetasBD)) {
-          throw new Error("La respuesta de recetas no tiene un formato válido.");
-        }
-
+        const recetasBD = await obtenerRecetas();
         if (activa) {
           setRecetas(combinarRecetas(recetasBD));
+          setError("");
         }
       } catch (errorCarga) {
         if (activa) {

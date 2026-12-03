@@ -2,11 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CATEGORIAS } from "../data/recetasMock";
 import { useRecetas } from "../hooks/useRecetas";
+import { normalizar } from "../utils/texto";
 import "./Inicio.css";
-
-// Quita acentos y mayúsculas para que "sorprendeme" encuentre "Sorpréndeme"
-const normalizar = (texto) =>
-  texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export default function Inicio() {
   const navigate = useNavigate();
@@ -17,17 +14,21 @@ export default function Inicio() {
   const consulta = normalizar(busqueda);
 
   const recetasCoincidentes = consulta
-    ? recetas.filter((receta) =>
-        normalizar(
-          `${receta.nombre} ${receta.categoriaNombre} ${receta.categoriaOriginal}`
-        ).includes(consulta)
-      )
+    ? recetas.filter((receta) => {
+        const ingredientesTexto = (receta.ingredientes || [])
+          .map((ing) => ing.nombre)
+          .join(" ");
+        return normalizar(
+          `${receta.nombre} ${receta.categoriaNombre} ${receta.categoriaOriginal} ${receta.descripcion || ""} ${ingredientesTexto}`
+        ).includes(consulta);
+      })
     : [];
 
-  const visibles = CATEGORIAS.filter((categoria) =>
-    !consulta ||
-    normalizar(categoria.nombre).includes(consulta) ||
-    recetasCoincidentes.some((receta) => receta.categoria === categoria.slug)
+  const visibles = CATEGORIAS.filter(
+    (categoria) =>
+      !consulta ||
+      normalizar(categoria.nombre).includes(consulta) ||
+      recetasCoincidentes.some((receta) => receta.categoria === categoria.slug)
   );
 
   // Al presionar una categoría, se abre su panel de recetas
@@ -40,10 +41,10 @@ export default function Inicio() {
       <div className="barra-busqueda">
         <input
           type="text"
-          placeholder="Busca por receta o categoría"
+          placeholder="Busca por receta, ingrediente o categoría"
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
-          aria-label="Buscar recetas por nombre o categoría"
+          aria-label="Buscar recetas por nombre, ingrediente o categoría"
         />
         <button
           type="button"
@@ -80,25 +81,35 @@ export default function Inicio() {
 
         {visibles.length === 0 && recetasCoincidentes.length === 0 && (
           <p className="sin-resultados">
-            No encontramos "{busqueda}". Prueba con otra receta o categoría 🍽️
+            No encontramos "{busqueda}". Prueba con otra receta, ingrediente o categoría 🍽️
           </p>
         )}
       </div>
 
       {consulta && recetasCoincidentes.length > 0 && (
         <div className="resultados-busqueda">
-          <h2>Recetas encontradas</h2>
+          <h2>Recetas encontradas ({recetasCoincidentes.length})</h2>
           <div className="resultados-recetas-lista">
             {recetasCoincidentes.map((receta) => (
               <button
                 type="button"
                 key={receta.id}
                 className="resultado-receta"
-                onClick={() => navigate(`/recetas/${receta.categoria}`)}
-                disabled={!receta.categoria}
+                onClick={() =>
+                  navigate(`/recetas/${receta.categoria || "sorprendeme"}`, {
+                    state: { recetaNombre: receta.nombre },
+                  })
+                }
               >
-                <span>{receta.nombre}</span>
-                <small>{receta.categoriaNombre}</small>
+                <span>
+                  {receta.emoji || "🍽️"} {receta.nombre}
+                  {receta.certificada ? " 🏅" : ""}
+                </span>
+                <small>
+                  {receta.categoriaNombre}
+                  {receta.tiempo ? ` · ${receta.tiempo} min` : ""}
+                  {receta.certificada ? " · Certificada por Chef" : ""}
+                </small>
               </button>
             ))}
           </div>
