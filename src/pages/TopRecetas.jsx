@@ -90,7 +90,7 @@ export default function TopRecetas() {
       {cargando && <p className="aviso-recetas">Cargando recetas…</p>}
       {error && (
         <p className="aviso-recetas" role="alert">
-          {error} Se muestran las recetas de ejemplo disponibles.
+          {error}
         </p>
       )}
 
@@ -99,7 +99,16 @@ export default function TopRecetas() {
           Recetas guardadas ({guardadas.length})
         </h2>
 
-        {guardadas.length === 0 ? (
+        {!usuario ? (
+          <div className="caja">
+            <p className="subtitulo" style={{ marginBottom: "14px" }}>
+              Inicia sesión para ver y guardar tus recetas favoritas en la nube.
+            </p>
+            <Link to="/sesion" className="boton-dorado top-enlace">
+              Ir a iniciar sesión
+            </Link>
+          </div>
+        ) : guardadas.length === 0 ? (
           <div className="caja">
             <p className="subtitulo" style={{ marginBottom: "14px" }}>
               Todavía no tienes recetas guardadas. Entra a una categoría y presiona

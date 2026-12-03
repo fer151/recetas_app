@@ -1,11 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./AgregarReceta.css";
-import {
-  INGREDIENTES_INICIALES,
-  INGREDIENTES_SUGERIDOS,
-} from "../data/ingredientes";
-import { CATEGORIAS } from "../data/recetasMock";
+import { INGREDIENTES_SUGERIDOS } from "../data/ingredientes";
+import { useAlacena } from "../hooks/useAlacena";
 import { useAuth } from "../hooks/useAuth";
 import {
   crearReceta,
@@ -19,20 +16,7 @@ import {
 } from "../utils/ingredientesFormato";
 import { normalizar } from "../utils/texto";
 
-<<<<<<< HEAD
-const API_URL = import.meta.env.DEV
-  ? "http://localhost:3000/api"
-  : "/api";
-=======
->>>>>>> origin/Karla
 const INGREDIENTE_PERSONALIZADO = "__ingrediente_personalizado__";
-
-const CATEGORIAS_RESPALDO = CATEGORIAS
-  .filter((cat) => cat.slug !== "sorprendeme")
-  .map((cat, idx) => ({
-    id_categoria: idx + 1,
-    nombre_categoria: cat.nombre,
-  }));
 
 const nuevoIngrediente = () => ({
   nombre_ingrediente: "",
@@ -40,20 +24,6 @@ const nuevoIngrediente = () => ({
   cantidad_numero: "1",
   unidad: "pieza",
 });
-
-function leerAlacenaNombres() {
-  try {
-    const guardados = localStorage.getItem("alacena");
-    if (!guardados) return [];
-    const alacena = JSON.parse(guardados);
-    if (!Array.isArray(alacena)) return [];
-    return alacena
-      .map((item) => (typeof item?.nombre === "string" ? item.nombre.trim() : ""))
-      .filter(Boolean);
-  } catch {
-    return [];
-  }
-}
 
 function deduplicarIngredientes(lista) {
   const vistos = new Map();
@@ -81,6 +51,7 @@ const ESTADO_INICIAL = {
 
 export default function AgregarReceta() {
   const { usuario, esChef } = useAuth();
+  const { ingredientes: alacenaItems } = useAlacena();
   const [categorias, setCategorias] = useState([]);
   const [ingredientesDisponibles, setIngredientesDisponibles] = useState([]);
   const [cargandoOpciones, setCargandoOpciones] = useState(true);
@@ -95,7 +66,7 @@ export default function AgregarReceta() {
     let activa = true;
 
     async function cargarOpciones() {
-      const listaAlacena = leerAlacenaNombres();
+      const listaAlacena = alacenaItems.map((item) => item.nombre).filter(Boolean);
       const [resCategorias, resIngredientes] = await Promise.allSettled([
         obtenerCategorias(),
         obtenerIngredientes(),
@@ -104,9 +75,7 @@ export default function AgregarReceta() {
       if (!activa) return;
 
       const categoriasBD =
-        resCategorias.status === "fulfilled" && resCategorias.value.length > 0
-          ? resCategorias.value
-          : CATEGORIAS_RESPALDO;
+        resCategorias.status === "fulfilled" ? resCategorias.value : [];
 
       const ingredientesBD =
         resIngredientes.status === "fulfilled"
@@ -117,14 +86,13 @@ export default function AgregarReceta() {
       setSinServidor(servidorCaido);
       if (servidorCaido) {
         setError(
-          "No se pudo conectar con la base de datos. Inicia el servidor (npm run server) para guardar nuevas recetas."
+          "No se pudo conectar con la base de datos en Turso. Revisa las variables de entorno en Vercel."
         );
       }
 
       setCategorias(categoriasBD);
       setIngredientesDisponibles(
         deduplicarIngredientes([
-          ...INGREDIENTES_INICIALES,
           ...INGREDIENTES_SUGERIDOS,
           ...listaAlacena,
           ...ingredientesBD,
@@ -137,7 +105,7 @@ export default function AgregarReceta() {
     return () => {
       activa = false;
     };
-  }, []);
+  }, [alacenaItems]);
 
   function actualizarDato(evento) {
     const { name, value } = evento.target;

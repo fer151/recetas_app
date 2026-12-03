@@ -1,34 +1,20 @@
 import { useEffect, useState } from "react";
-import { CATEGORIAS, RECETAS } from "../data/recetasMock";
-
-const API_URL = "http://localhost:3000/api/recetas";
-
-const normalizar = (texto = "") =>
-  String(texto).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+import { CATEGORIAS } from "../data/categorias";
+import { obtenerRecetas } from "../services/api";
+import { normalizar } from "../utils/texto";
 
 const SLUGS_CATEGORIA_BD = {
   desayunos: "desayunos",
   comidas: "comida",
+  comida: "comida",
   cenas: "cena",
+  cena: "cena",
   postres: "postres",
   rapidas: "rapidas",
   bebidas: "bebidas",
   almuerzo: "almuerzo",
   snack: "snack",
 };
-
-function adaptarRecetaLocal(receta) {
-  const categoria = CATEGORIAS.find((item) => item.slug === receta.categoria);
-  return {
-    ...receta,
-    id: `local-${receta.id}`,
-    categoriaNombre: categoria?.nombre || "Sin categoría",
-    categoriaOriginal: categoria?.nombre || "",
-    certificada: Boolean(receta.certificada),
-    autorNombre: receta.autorNombre || null,
-    autorTipo: receta.autorTipo || null,
-  };
-}
 
 function adaptarRecetaBD(receta) {
   const nombreCategoria = receta.categoria_nombre || "";
@@ -65,43 +51,8 @@ function adaptarRecetaBD(receta) {
   };
 }
 
-function combinarRecetas(recetasBD) {
-  const combinadas = new Map(
-    RECETAS.map((receta) => {
-      const local = adaptarRecetaLocal(receta);
-      return [normalizar(local.nombre), local];
-    })
-  );
-
-  for (const recetaBD of recetasBD) {
-    const receta = adaptarRecetaBD(recetaBD);
-    const clave = normalizar(receta.nombre);
-    const local = combinadas.get(clave);
-
-    combinadas.set(
-      clave,
-      local
-        ? {
-            ...local,
-            ...receta,
-            imagen: receta.imagen || local.imagen,
-            emoji: local.emoji || receta.emoji,
-            porciones: receta.porciones ?? local.porciones,
-            calificacion: receta.calificacion ?? local.calificacion,
-            video: receta.video || local.video,
-            ingredientes: receta.ingredientes.length
-              ? receta.ingredientes
-              : local.ingredientes,
-          }
-        : receta
-    );
-  }
-
-  return [...combinadas.values()];
-}
-
 export function useRecetas() {
-  const [recetas, setRecetas] = useState(() => RECETAS.map(adaptarRecetaLocal));
+  const [recetas, setRecetas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
@@ -112,15 +63,16 @@ export function useRecetas() {
       try {
         const recetasBD = await obtenerRecetas();
         if (activa) {
-          setRecetas(combinarRecetas(recetasBD));
+          setRecetas(recetasBD.map(adaptarRecetaBD));
           setError("");
         }
       } catch (errorCarga) {
         if (activa) {
+          setRecetas([]);
           setError(
             errorCarga instanceof Error
               ? errorCarga.message
-              : "No se pudieron cargar las recetas guardadas."
+              : "No se pudieron cargar las recetas desde Turso."
           );
         }
       } finally {

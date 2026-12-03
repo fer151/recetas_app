@@ -1,13 +1,19 @@
 import { useMemo, useState } from "react";
-import { useRecetas } from "../hooks/useRecetas";
+import { Link } from "react-router-dom";
+import { useAlacena } from "../hooks/useAlacena";
+import { useAuth } from "../hooks/useAuth";
 import { useFavoritos } from "../hooks/useFavoritos";
-import { leerAlacenaNormalizada, useListaCompras } from "../hooks/useListaCompras";
+import { useListaCompras } from "../hooks/useListaCompras";
+import { useRecetas } from "../hooks/useRecetas";
 import { normalizar } from "../utils/texto";
 import "./PaginasExtra.css";
 
 export default function ListaCompras() {
+  const { usuario } = useAuth();
   const {
     items,
+    cargando,
+    error,
     agregarItem,
     agregarVarios,
     alternarComprado,
@@ -15,6 +21,7 @@ export default function ListaCompras() {
     limpiarComprados,
     limpiarTodo,
   } = useListaCompras();
+  const { ingredientes: alacenaItems } = useAlacena();
   const { recetas } = useRecetas();
   const { esFavorita } = useFavoritos();
 
@@ -22,7 +29,7 @@ export default function ListaCompras() {
   const [cantidad, setCantidad] = useState("");
 
   const faltantesDeFavoritas = useMemo(() => {
-    const alacena = leerAlacenaNormalizada();
+    const alacena = new Set(alacenaItems.map((item) => normalizar(item.nombre)));
     const enLista = new Set(items.map((item) => normalizar(item.nombre)));
     const sugeridos = new Map();
 
@@ -38,14 +45,41 @@ export default function ListaCompras() {
     }
 
     return [...sugeridos.values()];
-  }, [recetas, esFavorita, items]);
+  }, [recetas, esFavorita, items, alacenaItems]);
 
-  function manejarEnvio(evento) {
+  async function manejarEnvio(evento) {
     evento.preventDefault();
     if (!nombre.trim()) return;
-    agregarItem(nombre, cantidad);
-    setNombre("");
-    setCantidad("");
+    try {
+      await agregarItem(nombre, cantidad);
+      setNombre("");
+      setCantidad("");
+    } catch {
+      // el error queda reflejado en el estado `error` del hook
+    }
+  }
+
+  if (!usuario) {
+    return (
+      <section>
+        <h1 className="titulo-vista">Lista de compras</h1>
+        <p className="subtitulo">
+          Inicia sesión para gestionar tu lista de compras en la base de datos en la nube.
+        </p>
+        <div className="caja">
+          <p style={{ marginBottom: "14px" }}>
+            Tu lista de compras se guarda directamente en Turso vinculada a tu cuenta.
+          </p>
+          <Link
+            to="/sesion"
+            className="boton-dorado"
+            style={{ textDecoration: "none", display: "inline-block" }}
+          >
+            Ir a iniciar sesión
+          </Link>
+        </div>
+      </section>
+    );
   }
 
   const totalComprados = items.filter((item) => item.comprado).length;
@@ -80,6 +114,12 @@ export default function ListaCompras() {
           </button>
         </form>
 
+        {error && (
+          <p className="mensaje-form-receta error" role="alert" style={{ marginTop: "12px" }}>
+            {error}
+          </p>
+        )}
+
         {faltantesDeFavoritas.length > 0 && (
           <div className="compras-sugerencias">
             <div className="sugerencias" style={{ marginBottom: "10px" }}>
@@ -91,7 +131,7 @@ export default function ListaCompras() {
                   key={ing.nombre}
                   type="button"
                   className="chip chip-boton"
-                  onClick={() => agregarItem(ing.nombre, ing.cantidad)}
+                  onClick={() => agregarItem(ing.nombre, ing.cantidad).catch(() => {})}
                 >
                   + {ing.nombre}
                 </button>
@@ -100,7 +140,7 @@ export default function ListaCompras() {
             <button
               type="button"
               className="boton-celeste"
-              onClick={() => agregarVarios(faltantesDeFavoritas)}
+              onClick={() => agregarVarios(faltantesDeFavoritas).catch(() => {})}
             >
               Agregar todos los faltantes ({faltantesDeFavoritas.length})
             </button>
@@ -109,7 +149,11 @@ export default function ListaCompras() {
       </div>
 
       <div className="caja">
-        {items.length === 0 ? (
+        {cargando ? (
+          <p className="sin-resultados" style={{ border: "none", padding: "20px" }}>
+            Cargando tu lista de compras…
+          </p>
+        ) : items.length === 0 ? (
           <p className="sin-resultados" style={{ border: "none", padding: "20px" }}>
             Tu lista de compras está vacía 🛒
           </p>

@@ -1,18 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
 import "./Recetas.css";
-import { CATEGORIAS } from "../data/recetasMock";
+import { CATEGORIAS } from "../data/categorias";
 import FotoReceta from "../components/FotoReceta";
 import { useRecetas } from "../hooks/useRecetas";
 import { useEsMovil } from "../hooks/useEsMovil";
 import { useFavoritos } from "../hooks/useFavoritos";
 import { useAuth } from "../hooks/useAuth";
 import { useCalificaciones } from "../hooks/useCalificaciones";
-import { leerAlacenaNormalizada, useListaCompras } from "../hooks/useListaCompras";
-import {
-  evaluarDisponibilidadReceta,
-  leerAlacenaLista,
-} from "../utils/ingredientesDisponibles";
+import { useAlacena } from "../hooks/useAlacena";
+import { useListaCompras } from "../hooks/useListaCompras";
+import { evaluarDisponibilidadReceta } from "../utils/ingredientesDisponibles";
 import { normalizar } from "../utils/texto";
 
 // "1. Picar. 2. Sofreír." o líneas separadas -> ["Picar.", "Sofreír."]
@@ -37,20 +35,14 @@ function PanelRecetas({ categoria, recetas, cargando, error, recetaInicial }) {
   const esSorpresa = categoria.slug === "sorprendeme";
   const { esFavorita, alternarFavorita } = useFavoritos();
   const { agregarVarios } = useListaCompras();
+  const { ingredientes: alacenaItems } = useAlacena();
   const { usuario } = useAuth();
   const { obtenerResumen, calificarReceta } = useCalificaciones();
 
-  const [alacenaNombres, setAlacenaNombres] = useState(leerAlacenaLista);
-
-  useEffect(() => {
-    const actualizar = () => setAlacenaNombres(leerAlacenaLista());
-    window.addEventListener("alacena-actualizada", actualizar);
-    window.addEventListener("storage", actualizar);
-    return () => {
-      window.removeEventListener("alacena-actualizada", actualizar);
-      window.removeEventListener("storage", actualizar);
-    };
-  }, []);
+  const alacenaNombres = useMemo(
+    () => alacenaItems.map((item) => item.nombre).filter(Boolean),
+    [alacenaItems]
+  );
 
   // "Sorpréndeme" filtra únicamente las recetas que tienen todos sus ingredientes disponibles en la alacena
   const lista = useMemo(() => {
@@ -116,27 +108,65 @@ function PanelRecetas({ categoria, recetas, cargando, error, recetaInicial }) {
     }
   }
 
-  function agregarFaltantesACompras() {
+  async function agregarFaltantesACompras() {
     if (!seleccionada?.ingredientes?.length) return;
-    const alacena = leerAlacenaNormalizada();
+    if (!usuario) {
+      setAvisoCompras({
+        recetaId: seleccionada.id,
+        texto: "Inicia sesión para agregar ingredientes a tu lista de compras en la nube.",
+        requiereSesion: true,
+      });
+      return;
+    }
+
+    const alacena = new Set(alacenaNombres.map((n) => normalizar(n)));
     const faltantes = seleccionada.ingredientes.filter(
       (ing) => !alacena.has(normalizar(ing.nombre))
     );
     const aAgregar = faltantes.length > 0 ? faltantes : seleccionada.ingredientes;
-    const nuevos = agregarVarios(aAgregar);
 
-    if (nuevos > 0) {
+    try {
+      const nuevos = await agregarVarios(aAgregar);
+      if (nuevos > 0) {
+        setAvisoCompras({
+          recetaId: seleccionada.id,
+          texto:
+            faltantes.length > 0
+              ? `Se agregaron ${nuevos} ingrediente(s) faltante(s) a tu lista de compras.`
+              : `Se agregaron ${nuevos} ingrediente(s) a tu lista de compras.`,
+        });
+      } else {
+        setAvisoCompras({
+          recetaId: seleccionada.id,
+          texto: "Esos ingredientes ya están en tu lista de compras.",
+        });
+      }
+    } catch (err) {
       setAvisoCompras({
         recetaId: seleccionada.id,
         texto:
-          faltantes.length > 0
-            ? `Se agregaron ${nuevos} ingrediente(s) faltante(s) a tu lista de compras.`
-            : `Se agregaron ${nuevos} ingrediente(s) a tu lista de compras.`,
+          err instanceof Error
+            ? err.message
+            : "No se pudieron guardar los ingredientes en Turso.",
       });
-    } else {
+    }
+  }
+
+  async function manejarFavorita() {
+    if (!seleccionada) return;
+    if (!usuario) {
       setAvisoCompras({
         recetaId: seleccionada.id,
-        texto: "Esos ingredientes ya están en tu lista de compras.",
+        texto: "Inicia sesión para guardar tus recetas favoritas en la nube.",
+        requiereSesion: true,
+      });
+      return;
+    }
+    const resultado = await alternarFavorita(seleccionada);
+    if (!resultado?.ok && resultado?.mensaje) {
+      setAvisoCompras({
+        recetaId: seleccionada.id,
+        texto: resultado.mensaje,
       });
     }
   }
@@ -177,7 +207,7 @@ function PanelRecetas({ categoria, recetas, cargando, error, recetaInicial }) {
           <button
             type="button"
             className={guardada ? "boton-dorado" : "boton-contorno"}
-            onClick={() => seleccionada && alternarFavorita(seleccionada)}
+            onClick={manejarFavorita}
             disabled={!seleccionada}
           >
             {guardada ? "★ Guardada" : "Guardar receta"}
@@ -222,7 +252,7 @@ function PanelRecetas({ categoria, recetas, cargando, error, recetaInicial }) {
       {cargando && <p className="aviso-recetas">Cargando recetas guardadas…</p>}
       {error && (
         <p className="aviso-recetas" role="alert">
-          {error} Se muestran las recetas de ejemplo disponibles.
+          {error}
         </p>
       )}
 
@@ -397,7 +427,11 @@ function PanelRecetas({ categoria, recetas, cargando, error, recetaInicial }) {
                 {textoAvisoCompras && (
                   <p className="receta-aviso-compras" role="status">
                     {textoAvisoCompras}{" "}
-                    <Link to="/compras">Ver lista</Link>
+                    {avisoCompras?.requiereSesion ? (
+                      <Link to="/sesion">Ir a iniciar sesión</Link>
+                    ) : (
+                      <Link to="/compras">Ver lista</Link>
+                    )}
                   </p>
                 )}
 

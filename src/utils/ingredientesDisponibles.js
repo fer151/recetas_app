@@ -19,20 +19,6 @@ function tokensSignificativos(texto) {
     .map(singularizarPalabra);
 }
 
-export function leerAlacenaLista() {
-  try {
-    const guardado = localStorage.getItem("alacena");
-    if (!guardado) return [];
-    const lista = JSON.parse(guardado);
-    if (!Array.isArray(lista)) return [];
-    return lista
-      .map((item) => (typeof item?.nombre === "string" ? item.nombre.trim() : ""))
-      .filter(Boolean);
-  } catch {
-    return [];
-  }
-}
-
 export function ingredienteDisponible(nombreIngrediente, alacenaNombres) {
   const tokensIngrediente = tokensSignificativos(nombreIngrediente);
   if (tokensIngrediente.length === 0) return false;

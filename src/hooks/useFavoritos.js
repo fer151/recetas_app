@@ -3,33 +3,8 @@ import { alternarFavoritoApi, obtenerFavoritosApi } from "../services/api";
 import { normalizar } from "../utils/texto";
 import { useAuth } from "./useAuth";
 
-const EVENTO_FAVORITOS = "favoritos-actualizados";
-
 export function claveReceta(receta) {
   return normalizar(receta?.nombre || receta?.id || "");
-}
-
-function claveStorageUsuario(idUsuario) {
-  return idUsuario ? `favoritos_u_${idUsuario}` : "favoritos_invitado";
-}
-
-function leerFavoritosLocal(idUsuario) {
-  try {
-    const guardado = localStorage.getItem(claveStorageUsuario(idUsuario));
-    const lista = guardado ? JSON.parse(guardado) : [];
-    return Array.isArray(lista) ? lista : [];
-  } catch {
-    return [];
-  }
-}
-
-function guardarFavoritosLocal(idUsuario, lista) {
-  try {
-    localStorage.setItem(claveStorageUsuario(idUsuario), JSON.stringify(lista));
-    window.dispatchEvent(new Event(EVENTO_FAVORITOS));
-  } catch {
-    // sin almacenamiento disponible
-  }
 }
 
 function extraerIdRecetaBD(id) {
@@ -41,34 +16,42 @@ function extraerIdRecetaBD(id) {
 export function useFavoritos() {
   const { usuario } = useAuth();
   const idUsuario = usuario?.id_usuario || null;
-  const [favoritos, setFavoritos] = useState(() => leerFavoritosLocal(idUsuario));
+  const [favoritos, setFavoritos] = useState([]);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     let activa = true;
-    const sincronizarLocal = () => setFavoritos(leerFavoritosLocal(idUsuario));
-
-    sincronizarLocal();
 
     async function cargarRemoto() {
-      if (!idUsuario) return;
+      if (!idUsuario) {
+        if (activa) {
+          setFavoritos([]);
+          setError("");
+        }
+        return;
+      }
+
       try {
+        setError("");
         const remotos = await obtenerFavoritosApi(idUsuario);
         if (activa) {
           setFavoritos(remotos);
-          guardarFavoritosLocal(idUsuario, remotos);
         }
-      } catch {
-        // si no hay servidor, se mantiene la copia local de este usuario
+      } catch (err) {
+        if (activa) {
+          setFavoritos([]);
+          setError(
+            err instanceof Error
+              ? err.message
+              : "No se pudieron cargar tus favoritos desde Turso."
+          );
+        }
       }
     }
 
     cargarRemoto();
-    window.addEventListener(EVENTO_FAVORITOS, sincronizarLocal);
-    window.addEventListener("storage", sincronizarLocal);
     return () => {
       activa = false;
-      window.removeEventListener(EVENTO_FAVORITOS, sincronizarLocal);
-      window.removeEventListener("storage", sincronizarLocal);
     };
   }, [idUsuario]);
 
@@ -82,30 +65,31 @@ export function useFavoritos() {
 
   const alternarFavorita = useCallback(
     async (receta) => {
+      if (!idUsuario) {
+        return { ok: false, motivo: "sesion" };
+      }
+
       const clave = claveReceta(receta);
-      if (!clave) return;
+      if (!clave) return { ok: false, motivo: "invalida" };
 
-      const actual = leerFavoritosLocal(idUsuario);
-      const optimista = actual.includes(clave)
-        ? actual.filter((item) => item !== clave)
-        : [...actual, clave];
-      guardarFavoritosLocal(idUsuario, optimista);
-      setFavoritos(optimista);
-
-      if (idUsuario) {
-        try {
-          const respuesta = await alternarFavoritoApi({
-            id_usuario: idUsuario,
-            id_receta: extraerIdRecetaBD(receta?.id),
-            receta_clave: clave,
-          });
-          if (Array.isArray(respuesta?.favoritos)) {
-            guardarFavoritosLocal(idUsuario, respuesta.favoritos);
-            setFavoritos(respuesta.favoritos);
-          }
-        } catch {
-          // conserva el cambio local individual
+      try {
+        setError("");
+        const respuesta = await alternarFavoritoApi({
+          id_usuario: idUsuario,
+          id_receta: extraerIdRecetaBD(receta?.id),
+          receta_clave: clave,
+        });
+        if (Array.isArray(respuesta?.favoritos)) {
+          setFavoritos(respuesta.favoritos);
         }
+        return { ok: true };
+      } catch (err) {
+        const mensaje =
+          err instanceof Error
+            ? err.message
+            : "No se pudieron actualizar tus favoritos en Turso.";
+        setError(mensaje);
+        return { ok: false, motivo: "error", mensaje };
       }
     },
     [idUsuario]
@@ -113,11 +97,11 @@ export function useFavoritos() {
 
   const quitarFavorita = useCallback(
     async (receta) => {
-      if (!esFavorita(receta)) return;
-      await alternarFavorita(receta);
+      if (!esFavorita(receta)) return { ok: true };
+      return alternarFavorita(receta);
     },
     [esFavorita, alternarFavorita]
   );
 
-  return { favoritos, esFavorita, alternarFavorita, quitarFavorita };
+  return { favoritos, error, esFavorita, alternarFavorita, quitarFavorita };
 }

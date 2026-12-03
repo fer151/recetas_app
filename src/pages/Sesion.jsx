@@ -21,21 +21,18 @@ export default function Sesion() {
     setEnviando(true);
 
     try {
-      const resultado =
-        modo === "login"
-          ? await iniciarSesion({ correo, contrasena })
-          : await registrar({
-              nombre,
-              correo,
-              contrasena,
-              tipo_usuario: tipoUsuario,
-            });
+      if (modo === "login") {
+        await iniciarSesion({ correo, contrasena });
+      } else {
+        await registrar({
+          nombre,
+          correo,
+          contrasena,
+          tipo_usuario: tipoUsuario,
+        });
+      }
 
-      setAviso(
-        resultado.modoLocal
-          ? "Sesión iniciada en modo local (el servidor de base de datos no está activo)."
-          : "¡Sesión iniciada correctamente!"
-      );
+      setAviso("¡Sesión iniciada correctamente!");
       setNombre("");
       setContrasena("");
     } catch (authError) {
@@ -54,12 +51,8 @@ export default function Sesion() {
     setAviso("");
     setEnviando(true);
     try {
-      const resultado = await iniciarSesion({ correo: correoDemo, contrasena: "123456" });
-      setAviso(
-        resultado.modoLocal
-          ? "Sesión demo iniciada en modo local."
-          : "¡Sesión iniciada correctamente!"
-      );
+      await iniciarSesion({ correo: correoDemo, contrasena: "123456" });
+      setAviso("¡Sesión iniciada correctamente!");
     } catch (authError) {
       setError(authError instanceof Error ? authError.message : "Error al iniciar sesión.");
     } finally {

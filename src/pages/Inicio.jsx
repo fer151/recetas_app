@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CATEGORIAS } from "../data/recetasMock";
+import { CATEGORIAS } from "../data/categorias";
 import { useRecetas } from "../hooks/useRecetas";
 import { normalizar } from "../utils/texto";
 import "./Inicio.css";
@@ -59,7 +59,7 @@ export default function Inicio() {
       {cargando && <p className="estado-recetas">Cargando recetas guardadas…</p>}
       {error && (
         <p className="aviso-recetas" role="alert">
-          {error} Se muestran las recetas de ejemplo disponibles.
+          {error}
         </p>
       )}
 

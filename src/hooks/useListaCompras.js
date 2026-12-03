@@ -6,104 +6,63 @@ import {
   limpiarComprasApi,
   obtenerComprasApi,
 } from "../services/api";
-import { INGREDIENTES_INICIALES } from "../data/ingredientes";
 import { normalizar } from "../utils/texto";
 import { useAuth } from "./useAuth";
-
-const EVENTO_COMPRAS = "lista-compras-actualizada";
-
-function claveStorageUsuario(idUsuario) {
-  return idUsuario ? `compras_u_${idUsuario}` : "compras_invitado";
-}
-
-function leerComprasLocal(idUsuario) {
-  try {
-    const guardado = localStorage.getItem(claveStorageUsuario(idUsuario));
-    const lista = guardado ? JSON.parse(guardado) : [];
-    return Array.isArray(lista) ? lista : [];
-  } catch {
-    return [];
-  }
-}
-
-function guardarComprasLocal(idUsuario, lista) {
-  try {
-    localStorage.setItem(claveStorageUsuario(idUsuario), JSON.stringify(lista));
-    window.dispatchEvent(new Event(EVENTO_COMPRAS));
-  } catch {
-    // sin almacenamiento disponible
-  }
-}
-
-function crearItemLocal(nombre, cantidad = "") {
-  return {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    nombre: nombre.trim(),
-    cantidad: cantidad.trim(),
-    comprado: false,
-  };
-}
-
-// Devuelve un Set con los nombres (normalizados) de lo que hay en la alacena
-// de la persona actual. Usa las mismas claves que useAlacena.
-export function leerAlacenaNormalizada() {
-  try {
-    const sesion = JSON.parse(localStorage.getItem("sesion_usuario") || "null");
-    const idUsuario = sesion?.id_usuario || null;
-    const clave = idUsuario ? `alacena_u_${idUsuario}` : "alacena_invitado";
-    const guardado = localStorage.getItem(clave);
-    const lista = guardado ? JSON.parse(guardado) : null;
-
-    const nombres = Array.isArray(lista)
-      ? lista.map((item) => item?.nombre)
-      : idUsuario
-        ? []
-        : INGREDIENTES_INICIALES;
-
-    return new Set(nombres.filter(Boolean).map((n) => normalizar(n)));
-  } catch {
-    return new Set();
-  }
-}
 
 export function useListaCompras() {
   const { usuario } = useAuth();
   const idUsuario = usuario?.id_usuario || null;
-  const [items, setItems] = useState(() => leerComprasLocal(idUsuario));
+  const [items, setItems] = useState([]);
+  const [cargando, setCargando] = useState(Boolean(idUsuario));
+  const [error, setError] = useState("");
 
   useEffect(() => {
     let activa = true;
-    const sincronizarLocal = () => setItems(leerComprasLocal(idUsuario));
-
-    sincronizarLocal();
 
     async function cargarRemoto() {
-      if (!idUsuario) return;
+      if (!idUsuario) {
+        if (activa) {
+          setItems([]);
+          setError("");
+          setCargando(false);
+        }
+        return;
+      }
+
+      setCargando(true);
+      setError("");
       try {
         const remotos = await obtenerComprasApi(idUsuario);
         if (activa) {
           setItems(remotos);
-          guardarComprasLocal(idUsuario, remotos);
         }
-      } catch {
-        // si no hay servidor, se mantiene la copia local del usuario
+      } catch (err) {
+        if (activa) {
+          setItems([]);
+          setError(
+            err instanceof Error
+              ? err.message
+              : "No se pudo cargar tu lista de compras desde Turso."
+          );
+        }
+      } finally {
+        if (activa) setCargando(false);
       }
     }
 
     cargarRemoto();
-    window.addEventListener(EVENTO_COMPRAS, sincronizarLocal);
-    window.addEventListener("storage", sincronizarLocal);
     return () => {
       activa = false;
-      window.removeEventListener(EVENTO_COMPRAS, sincronizarLocal);
-      window.removeEventListener("storage", sincronizarLocal);
     };
   }, [idUsuario]);
 
   const agregarVarios = useCallback(
     async (nuevos) => {
-      const actual = leerComprasLocal(idUsuario);
-      const existentes = new Set(actual.map((item) => normalizar(item.nombre)));
+      if (!idUsuario) {
+        throw new Error("Inicia sesión para guardar tu lista de compras en la nube.");
+      }
+
+      const existentes = new Set(items.map((item) => normalizar(item.nombre)));
       const filtrados = [];
 
       for (const entrada of nuevos) {
@@ -120,31 +79,26 @@ export function useListaCompras() {
 
       if (filtrados.length === 0) return 0;
 
-      if (idUsuario) {
-        try {
-          const respuesta = await agregarComprasApi({
-            id_usuario: idUsuario,
-            items: filtrados,
-          });
-          if (Array.isArray(respuesta?.items)) {
-            guardarComprasLocal(idUsuario, respuesta.items);
-            setItems(respuesta.items);
-            return respuesta.agregados ?? filtrados.length;
-          }
-        } catch {
-          // continúa con almacenamiento local de este usuario
+      setError("");
+      try {
+        const respuesta = await agregarComprasApi({
+          id_usuario: idUsuario,
+          items: filtrados,
+        });
+        if (Array.isArray(respuesta?.items)) {
+          setItems(respuesta.items);
         }
+        return respuesta?.agregados ?? filtrados.length;
+      } catch (err) {
+        const mensaje =
+          err instanceof Error
+            ? err.message
+            : "No se pudo agregar a tu lista de compras en Turso.";
+        setError(mensaje);
+        throw err;
       }
-
-      const lista = [
-        ...actual,
-        ...filtrados.map((item) => crearItemLocal(item.nombre, item.cantidad)),
-      ];
-      guardarComprasLocal(idUsuario, lista);
-      setItems(lista);
-      return filtrados.length;
     },
-    [idUsuario]
+    [idUsuario, items]
   );
 
   const agregarItem = useCallback(
@@ -154,80 +108,88 @@ export function useListaCompras() {
 
   const alternarComprado = useCallback(
     async (id) => {
-      const actual = leerComprasLocal(idUsuario);
-      let nuevoEstado = false;
-      const siguiente = actual.map((item) => {
-        if (item.id === id) {
-          nuevoEstado = !item.comprado;
-          return { ...item, comprado: nuevoEstado };
-        }
-        return item;
-      });
-      guardarComprasLocal(idUsuario, siguiente);
-      setItems(siguiente);
+      if (!idUsuario) return;
+      const objetivo = items.find((item) => item.id === id);
+      if (!objetivo) return;
+      const nuevoEstado = !objetivo.comprado;
 
-      if (idUsuario && typeof id === "number") {
-        try {
-          await actualizarCompraApi(id, {
-            id_usuario: idUsuario,
-            comprado: nuevoEstado,
-          });
-        } catch {
-          // conserva el cambio local
-        }
+      setError("");
+      try {
+        await actualizarCompraApi(id, {
+          id_usuario: idUsuario,
+          comprado: nuevoEstado,
+        });
+        setItems((prev) =>
+          prev.map((item) =>
+            item.id === id ? { ...item, comprado: nuevoEstado } : item
+          )
+        );
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "No se pudo actualizar el producto en Turso."
+        );
       }
     },
-    [idUsuario]
+    [idUsuario, items]
   );
 
   const quitarItem = useCallback(
     async (id) => {
-      const actual = leerComprasLocal(idUsuario);
-      const siguiente = actual.filter((item) => item.id !== id);
-      guardarComprasLocal(idUsuario, siguiente);
-      setItems(siguiente);
+      if (!idUsuario) return;
 
-      if (idUsuario && typeof id === "number") {
-        try {
-          await eliminarCompraApi(id, idUsuario);
-        } catch {
-          // conserva el cambio local
-        }
+      setError("");
+      try {
+        await eliminarCompraApi(id, idUsuario);
+        setItems((prev) => prev.filter((item) => item.id !== id));
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "No se pudo quitar el producto en Turso."
+        );
       }
     },
     [idUsuario]
   );
 
   const limpiarComprados = useCallback(async () => {
-    const actual = leerComprasLocal(idUsuario);
-    const siguiente = actual.filter((item) => !item.comprado);
-    guardarComprasLocal(idUsuario, siguiente);
-    setItems(siguiente);
+    if (!idUsuario) return;
 
-    if (idUsuario) {
-      try {
-        await limpiarComprasApi(idUsuario, true);
-      } catch {
-        // conserva el cambio local
-      }
+    setError("");
+    try {
+      await limpiarComprasApi(idUsuario, true);
+      setItems((prev) => prev.filter((item) => !item.comprado));
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "No se pudo limpiar los productos comprados en Turso."
+      );
     }
   }, [idUsuario]);
 
   const limpiarTodo = useCallback(async () => {
-    guardarComprasLocal(idUsuario, []);
-    setItems([]);
+    if (!idUsuario) return;
 
-    if (idUsuario) {
-      try {
-        await limpiarComprasApi(idUsuario, false);
-      } catch {
-        // conserva el cambio local
-      }
+    setError("");
+    try {
+      await limpiarComprasApi(idUsuario, false);
+      setItems([]);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "No se pudo vaciar la lista de compras en Turso."
+      );
     }
   }, [idUsuario]);
 
   return {
     items,
+    cargando,
+    error,
     agregarItem,
     agregarVarios,
     alternarComprado,
