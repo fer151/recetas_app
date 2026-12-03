@@ -1,0 +1,360 @@
+/* =========================================================
+   RECETAS — usa las variables de colores de src/index.css
+   ========================================================= */
+
+/* ENCABEZADO: volver | título | botones */
+.recetas-encabezado {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.recetas-titulo {
+  grid-column: 2;
+  margin-bottom: 0;
+}
+
+.recetas-volver {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  align-self: center;
+  color: var(--dorado-oscuro);
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform 0.2s ease;
+}
+
+.recetas-volver:hover {
+  transform: translateX(-4px);
+}
+
+.recetas-acciones {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  align-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Botón con contorno dorado (como en la maqueta) */
+.boton-contorno {
+  background-color: var(--blanco);
+  color: var(--dorado-oscuro);
+  border: 2px solid var(--dorado);
+  border-radius: 30px;
+  padding: 9px 20px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.boton-contorno:hover:not(:disabled) {
+  background-color: var(--dorado);
+  color: var(--blanco);
+  transform: translateY(-2px);
+  box-shadow: var(--brillo-dorado);
+}
+
+.boton-contorno:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* VISTA: lista | divisor | detalle */
+.recetas-vista {
+  display: grid;
+  grid-template-columns: minmax(250px, 0.85fr) 3px minmax(0, 1.25fr);
+  gap: 26px;
+  align-items: start;
+}
+
+.recetas-divisor {
+  align-self: stretch;
+  min-height: 300px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--dorado-claro), var(--dorado), var(--dorado-claro));
+}
+
+/* LISTA DE RECETAS */
+.recetas-lista {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.recetas-lista li {
+  animation: aparecer 0.5s ease both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+.receta-fila {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px 8px 8px;
+  text-align: left;
+  background-color: var(--blanco);
+  color: var(--texto);
+  border: 2px solid var(--celeste-fuerte);
+  border-radius: 18px;
+  box-shadow: var(--sombra);
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.receta-fila:hover {
+  transform: translateX(6px);
+  border-color: var(--dorado);
+}
+
+.receta-fila.activa {
+  border-color: var(--dorado);
+  background: linear-gradient(90deg, #fdf3d0, var(--blanco));
+  box-shadow: var(--brillo-dorado);
+}
+
+.receta-fila-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.receta-fila-nombre {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* FOTOS (imagen o emoji de respaldo) */
+.foto-receta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--celeste), #fdf3d0);
+}
+
+.foto-receta img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.foto-mini {
+  flex-shrink: 0;
+  width: 92px;
+  height: 66px;
+  border-radius: 12px;
+}
+
+.foto-grande {
+  width: 100%;
+  height: 270px;
+  border-radius: 20px;
+  box-shadow: var(--sombra-fuerte);
+}
+
+.foto-mini .foto-emoji { font-size: 34px; }
+.foto-grande .foto-emoji { font-size: 110px; filter: drop-shadow(0 8px 6px rgba(60, 110, 140, 0.3)); }
+
+/* PANEL DE DETALLE */
+.receta-panel {
+  animation: aparecer 0.45s ease both;
+}
+
+.receta-datos {
+  margin-top: 18px;
+  background-color: var(--celeste);
+  border: 2px solid var(--celeste-fuerte);
+  border-radius: 18px;
+  padding: 22px 26px;
+  box-shadow: var(--sombra);
+}
+
+.receta-datos h2 {
+  color: var(--dorado-oscuro);
+  font-size: 26px;
+  margin-bottom: 2px;
+}
+
+.receta-titulo-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.receta-autor-personal {
+  font-size: 13px;
+  color: var(--texto-suave);
+  font-weight: 700;
+}
+
+.sorprendeme-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  background: linear-gradient(135deg, var(--celeste), #fff8df);
+  border: 2px solid var(--dorado);
+  border-radius: 16px;
+  box-shadow: var(--sombra);
+}
+
+.sorprendeme-controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.sorprendeme-enlace {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.calificacion-bloque {
+  margin: 12px 0 4px;
+  padding: 12px 14px;
+  background-color: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--celeste-fuerte);
+  border-radius: 12px;
+}
+
+.calificacion-resumen {
+  margin-bottom: 8px;
+}
+
+.receta-sin-votos {
+  color: var(--texto-suave);
+  font-size: 14px;
+}
+
+.calificacion-interactiva {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.estrellas-grupo {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.estrella-boton {
+  border: none;
+  background: none;
+  font-size: 24px;
+  line-height: 1;
+  color: #cfdbe2;
+  cursor: pointer;
+  padding: 2px;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.estrella-boton:hover,
+.estrella-boton.activa {
+  color: var(--dorado);
+  transform: scale(1.12);
+}
+
+.receta-resumen {
+  color: var(--texto-suave);
+  margin-bottom: 12px;
+}
+
+.receta-datos p {
+  margin-bottom: 4px;
+}
+
+.receta-datos h3 {
+  font-family: var(--fuente-texto);
+  font-size: 16px;
+  margin: 16px 0 6px;
+}
+
+.receta-aviso-compras {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background-color: var(--blanco);
+  border: 1px solid var(--dorado);
+  color: var(--dorado-oscuro);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.receta-aviso-compras a {
+  color: var(--dorado-oscuro);
+  margin-left: 6px;
+}
+
+.estrellas-vacias {
+  color: var(--celeste-fuerte);
+}
+
+.receta-pasos {
+  list-style: none;
+  counter-reset: paso;
+}
+
+.receta-pasos li {
+  counter-increment: paso;
+  position: relative;
+  padding: 3px 0 3px 28px;
+}
+
+.receta-pasos li::before {
+  content: counter(paso) ".";
+  position: absolute;
+  left: 0;
+  font-weight: 800;
+  color: var(--dorado-oscuro);
+}
+
+/* PANTALLAS PEQUEÑAS: la lista queda arriba y el detalle abajo */
+@media (max-width: 800px) {
+  .recetas-encabezado {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .recetas-titulo,
+  .recetas-volver,
+  .recetas-acciones {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: center;
+  }
+
+  .recetas-vista {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .recetas-divisor {
+    min-height: 3px;
+    height: 3px;
+  }
+
+  .foto-grande {
+    height: 200px;
+  }
+}

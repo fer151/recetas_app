@@ -1,4 +1,9 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  INGREDIENTES_INICIALES,
+  INGREDIENTES_SUGERIDOS,
+} from "../data/ingredientes";
+import { normalizar } from "../utils/texto";
 
 // Dibujo (emoji) de cada ingrediente. Si no está en la lista, se usa una lata 🥫
 const EMOJIS = {
@@ -20,17 +25,8 @@ const EMOJIS = {
   crema: "🥛", yogur: "🥛", yogurt: "🥛",
 };
 
-// Ingredientes que se sugieren para agregar con un solo clic
-const SUGERENCIAS = ["Pan", "Arroz", "Pollo", "Cebolla", "Ajo", "Papa", "Limón", "Aguacate", "Pasta", "Mantequilla"];
-
 const POR_ESTANTE = 5;   // cuántos ingredientes caben en cada repisa
 const MIN_ESTANTES = 3;  // repisas mínimas que siempre se dibujan
-
-const INICIALES = ["Huevo", "Tomate", "Queso", "Leche"];
-
-// Quita acentos y mayúsculas para comparar ("Limón" = "limon")
-const normalizar = (texto) =>
-  texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
 // Busca el emoji de un ingrediente, probando también singular ("tomates" → "tomate")
 function emojiDe(nombre) {
@@ -55,11 +51,14 @@ const crear = (nombre) => ({
 function cargarGuardados() {
   try {
     const guardado = localStorage.getItem("alacena");
-    if (guardado) return JSON.parse(guardado);
+    if (guardado) {
+      const parsed = JSON.parse(guardado);
+      if (Array.isArray(parsed)) return parsed;
+    }
   } catch {
     // si falla, empezamos con los ingredientes de ejemplo
   }
-  return INICIALES.map(crear);
+  return INGREDIENTES_INICIALES.map(crear);
 }
 
 export default function Ingredientes() {
@@ -67,15 +66,29 @@ export default function Ingredientes() {
   const [texto, setTexto] = useState("");
   const [saliendo, setSaliendo] = useState([]);   // ids que se están quitando (animación)
   const [repetido, setRepetido] = useState(null); // id del que se intentó agregar dos veces
+  const temporizadoresRef = useRef([]);
 
   // Guarda la alacena cada vez que cambia
   useEffect(() => {
     try {
       localStorage.setItem("alacena", JSON.stringify(ingredientes));
+      window.dispatchEvent(new Event("alacena-actualizada"));
     } catch {
       // sin almacenamiento disponible: la alacena funciona igual, solo no se guarda
     }
   }, [ingredientes]);
+
+  useEffect(() => {
+    const temporizadores = temporizadoresRef.current;
+    return () => {
+      temporizadores.forEach(clearTimeout);
+    };
+  }, []);
+
+  function programar(callback, ms) {
+    const id = setTimeout(callback, ms);
+    temporizadoresRef.current.push(id);
+  }
 
   function agregar(nombreCrudo) {
     const limpio = nombreCrudo.trim();
@@ -86,7 +99,7 @@ export default function Ingredientes() {
     const existente = ingredientes.find((i) => normalizar(i.nombre) === normalizar(nombre));
     if (existente) {
       setRepetido(existente.id);
-      setTimeout(() => setRepetido(null), 600);
+      programar(() => setRepetido(null), 600);
       return;
     }
 
@@ -100,9 +113,10 @@ export default function Ingredientes() {
   }
 
   function quitar(id) {
+    if (saliendo.includes(id)) return;
     setSaliendo((prev) => [...prev, id]);
     // Esperamos a que termine la animación de salida antes de borrarlo
-    setTimeout(() => {
+    programar(() => {
       setIngredientes((prev) => prev.filter((i) => i.id !== id));
       setSaliendo((prev) => prev.filter((x) => x !== id));
     }, 350);
@@ -115,7 +129,9 @@ export default function Ingredientes() {
   );
 
   const nombresActuales = ingredientes.map((i) => normalizar(i.nombre));
-  const sugeridas = SUGERENCIAS.filter((s) => !nombresActuales.includes(normalizar(s))).slice(0, 6);
+  const sugeridas = INGREDIENTES_SUGERIDOS
+    .filter((s) => !nombresActuales.includes(normalizar(s)))
+    .slice(0, 6);
 
   return (
     <section className="seccion-con-fondo">
@@ -130,6 +146,7 @@ export default function Ingredientes() {
             placeholder="Escribe un ingrediente (ej. huevo)"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
+            aria-label="Nombre del ingrediente"
           />
           <button type="submit" className="boton-dorado">Agregar</button>
         </form>
