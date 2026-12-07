@@ -1,121 +1,95 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { INGREDIENTES_SUGERIDOS } from "../data/ingredientes";
+import { useAlacena } from "../hooks/useAlacena";
+import { useAuth } from "../hooks/useAuth";
+import { emojiDe } from "../utils/emojisIngrediente";
+import { normalizar } from "../utils/texto";
 
-// Dibujo (emoji) de cada ingrediente. Si no está en la lista, se usa una lata 🥫
-const EMOJIS = {
-  huevo: "🥚", tomate: "🍅", queso: "🧀", leche: "🥛", pan: "🍞", arroz: "🍚",
-  frijol: "🫘", pollo: "🍗", carne: "🥩", res: "🥩", cerdo: "🥓", tocino: "🥓",
-  jamon: "🥓", salchicha: "🌭", pescado: "🐟", atun: "🐟", camaron: "🍤",
-  papa: "🥔", cebolla: "🧅", ajo: "🧄", zanahoria: "🥕", lechuga: "🥬",
-  espinaca: "🥬", brocoli: "🥦", pepino: "🥒", elote: "🌽", maiz: "🌽",
-  chile: "🌶️", pimiento: "🫑", aguacate: "🥑", champinon: "🍄", hongo: "🍄",
-  berenjena: "🍆", limon: "🍋", naranja: "🍊", manzana: "🍎", platano: "🍌",
-  banana: "🍌", fresa: "🍓", uva: "🍇", pina: "🍍", sandia: "🍉", mango: "🥭",
-  pera: "🍐", durazno: "🍑", cereza: "🍒", coco: "🥥", kiwi: "🥝",
-  pasta: "🍝", espagueti: "🍝", fideo: "🍜", tortilla: "🫓", harina: "🌾",
-  avena: "🌾", azucar: "🍬", sal: "🧂", pimienta: "🧂", aceite: "🫒",
-  aceituna: "🫒", mantequilla: "🧈", chocolate: "🍫", galleta: "🍪",
-  miel: "🍯", mermelada: "🍯", cafe: "☕", te: "🍵", jugo: "🧃", agua: "💧",
-  vino: "🍷", cerveza: "🍺", nuez: "🥜", cacahuate: "🥜", almendra: "🌰",
-  pizza: "🍕", hamburguesa: "🍔", taco: "🌮", helado: "🍨", pastel: "🍰",
-  crema: "🥛", yogur: "🥛", yogurt: "🥛",
-};
-
-// Ingredientes que se sugieren para agregar con un solo clic
-const SUGERENCIAS = ["Pan", "Arroz", "Pollo", "Cebolla", "Ajo", "Papa", "Limón", "Aguacate", "Pasta", "Mantequilla"];
-
-const POR_ESTANTE = 5;   // cuántos ingredientes caben en cada repisa
-const MIN_ESTANTES = 3;  // repisas mínimas que siempre se dibujan
-
-const INICIALES = ["Huevo", "Tomate", "Queso", "Leche"];
-
-// Quita acentos y mayúsculas para comparar ("Limón" = "limon")
-const normalizar = (texto) =>
-  texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-
-// Busca el emoji de un ingrediente, probando también singular ("tomates" → "tomate")
-function emojiDe(nombre) {
-  for (const palabra of normalizar(nombre).split(/\s+/)) {
-    const candidatos = [palabra];
-    if (palabra.endsWith("es")) candidatos.push(palabra.slice(0, -2));
-    if (palabra.endsWith("s")) candidatos.push(palabra.slice(0, -1));
-    for (const c of candidatos) {
-      if (EMOJIS[c]) return EMOJIS[c];
-    }
-  }
-  return "🥫";
-}
-
-const crear = (nombre) => ({
-  id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-  nombre,
-  emoji: emojiDe(nombre),
-});
-
-// Lee la alacena guardada en el navegador (si existe)
-function cargarGuardados() {
-  try {
-    const guardado = localStorage.getItem("alacena");
-    if (guardado) return JSON.parse(guardado);
-  } catch {
-    // si falla, empezamos con los ingredientes de ejemplo
-  }
-  return INICIALES.map(crear);
-}
+const POR_ESTANTE = 5;
+const MIN_ESTANTES = 3;
 
 export default function Ingredientes() {
-  const [ingredientes, setIngredientes] = useState(cargarGuardados);
+  const { usuario } = useAuth();
+  const {
+    ingredientes,
+    cargando,
+    error,
+    agregarIngrediente,
+    quitarIngrediente,
+  } = useAlacena();
   const [texto, setTexto] = useState("");
-  const [saliendo, setSaliendo] = useState([]);   // ids que se están quitando (animación)
-  const [repetido, setRepetido] = useState(null); // id del que se intentó agregar dos veces
+  const [saliendo, setSaliendo] = useState([]);
+  const [repetido, setRepetido] = useState(null);
+  const temporizadoresRef = useRef([]);
 
-  // Guarda la alacena cada vez que cambia
   useEffect(() => {
-    try {
-      localStorage.setItem("alacena", JSON.stringify(ingredientes));
-    } catch {
-      // sin almacenamiento disponible: la alacena funciona igual, solo no se guarda
-    }
-  }, [ingredientes]);
+    const temporizadores = temporizadoresRef.current;
+    return () => {
+      temporizadores.forEach(clearTimeout);
+    };
+  }, []);
 
-  function agregar(nombreCrudo) {
-    const limpio = nombreCrudo.trim();
-    if (!limpio) return;
-    const nombre = limpio.charAt(0).toUpperCase() + limpio.slice(1);
-
-    // Si ya está en la alacena, lo "sacudimos" en lugar de duplicarlo
-    const existente = ingredientes.find((i) => normalizar(i.nombre) === normalizar(nombre));
-    if (existente) {
-      setRepetido(existente.id);
-      setTimeout(() => setRepetido(null), 600);
-      return;
-    }
-
-    setIngredientes((prev) => [...prev, crear(nombre)]);
+  function programar(callback, ms) {
+    const id = setTimeout(callback, ms);
+    temporizadoresRef.current.push(id);
   }
 
-  function enviar(e) {
+  async function agregar(nombreCrudo) {
+    const resultado = await agregarIngrediente(nombreCrudo);
+    if (!resultado.ok && resultado.motivo === "repetido" && resultado.id) {
+      setRepetido(resultado.id);
+      programar(() => setRepetido(null), 600);
+    }
+  }
+
+  async function enviar(e) {
     e.preventDefault();
-    agregar(texto);
+    await agregar(texto);
     setTexto("");
   }
 
   function quitar(id) {
+    if (saliendo.includes(id)) return;
     setSaliendo((prev) => [...prev, id]);
-    // Esperamos a que termine la animación de salida antes de borrarlo
-    setTimeout(() => {
-      setIngredientes((prev) => prev.filter((i) => i.id !== id));
+    programar(async () => {
+      await quitarIngrediente(id);
       setSaliendo((prev) => prev.filter((x) => x !== id));
     }, 350);
   }
 
-  // Repartimos los ingredientes en repisas
+  if (!usuario) {
+    return (
+      <section className="seccion-con-fondo">
+        <h1 className="titulo-vista">Mis ingredientes</h1>
+        <p className="subtitulo">
+          Inicia sesión para guardar y consultar tu alacena directamente en la base de datos en la nube.
+        </p>
+        <div className="caja">
+          <p style={{ marginBottom: "14px" }}>
+            Tus ingredientes se sincronizan con tu cuenta en Turso para que puedas verlos desde cualquier dispositivo.
+          </p>
+          <Link
+            to="/sesion"
+            className="boton-dorado"
+            style={{ textDecoration: "none", display: "inline-block" }}
+          >
+            Ir a iniciar sesión
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
   const totalEstantes = Math.max(MIN_ESTANTES, Math.ceil(ingredientes.length / POR_ESTANTE));
   const estantes = Array.from({ length: totalEstantes }, (_, n) =>
     ingredientes.slice(n * POR_ESTANTE, (n + 1) * POR_ESTANTE)
   );
 
   const nombresActuales = ingredientes.map((i) => normalizar(i.nombre));
-  const sugeridas = SUGERENCIAS.filter((s) => !nombresActuales.includes(normalizar(s))).slice(0, 6);
+  const sugeridas = INGREDIENTES_SUGERIDOS
+    .filter((s) => !nombresActuales.includes(normalizar(s)))
+    .slice(0, 6);
 
   return (
     <section className="seccion-con-fondo">
@@ -130,6 +104,7 @@ export default function Ingredientes() {
             placeholder="Escribe un ingrediente (ej. huevo)"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
+            aria-label="Nombre del ingrediente"
           />
           <button type="submit" className="boton-dorado">Agregar</button>
         </form>
@@ -144,6 +119,12 @@ export default function Ingredientes() {
             ))}
           </div>
         )}
+
+        {error && (
+          <p className="mensaje-form-receta error" role="alert" style={{ marginTop: "12px" }}>
+            {error}
+          </p>
+        )}
       </div>
 
       {/* LA ALACENA */}
@@ -153,7 +134,11 @@ export default function Ingredientes() {
         </div>
 
         <div className="alacena-interior">
-          {ingredientes.length === 0 && (
+          {cargando && (
+            <p className="alacena-vacia">Cargando tu alacena desde la nube…</p>
+          )}
+
+          {!cargando && ingredientes.length === 0 && (
             <p className="alacena-vacia">Tu alacena está vacía. ¡Agrega tu primer ingrediente! 🍽️</p>
           )}
 

@@ -1,16 +1,21 @@
-# React + Vite
+# Cocina Fácil (React + Vite + Vercel + Turso)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Esta aplicación utiliza **exclusivamente** una base de datos **Turso** en la nube a través de las funciones serverless de Vercel (`/api/*`). No utiliza base de datos local.
 
-Currently, two official plugins are available:
+## Configurar Vercel + Turso
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. En Turso, obtén la URL (`libsql://...turso.io`) y genera un **Auth Token** con permisos de lectura y escritura.
+2. En **Vercel → Project Settings → Environment Variables**, agrega para **Production** y **Preview**:
+   - `TURSO_DATABASE_URL`: `libsql://tu-base-de-datos.turso.io`
+   - `TURSO_AUTH_TOKEN`: tu token de Turso
+3. Asegúrate de **no** tener `VITE_API_URL` apuntando a `localhost`. Si la API vive en el mismo proyecto de Vercel, deja `VITE_API_URL` sin definir (usa `/api` automáticamente).
+4. Sube tus cambios a GitHub y realiza un **Redeploy** en Vercel.
+5. Verifica la conexión abriendo `https://tu-proyecto.vercel.app/api/salud` → debe responder `{"ok":true,"database":"Turso"}`.
 
-## React Compiler
+Al recibir la primera petición, la API crea automáticamente las tablas faltantes en Turso.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Desarrollo local conectado a Turso en la nube
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+1. Copia `.env.example` como `.env` y coloca tu `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN`. No subas `.env` al repositorio.
+2. Instala dependencias con `npm install`.
+3. Inicia la API con `npm run server` y el frontend con `npm run dev`.
