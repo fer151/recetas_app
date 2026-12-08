@@ -155,7 +155,7 @@ export default function AgregarReceta() {
       )
     ) {
       setError(
-        "Selecciona cada ingrediente, indica una cantidad mayor a 0 y su unidad (piezas, gramos, kilos, etc.)."
+        "Selecciona cada ingrediente, indica una cantidad válida mayor a 0 (ej. 1, 1/2, 1 1/2 o 250) y su unidad."
       );
       return;
     }
@@ -405,16 +405,15 @@ export default function AgregarReceta() {
                   <div className="cantidad-ingrediente-receta">
                     <input
                       className="campo-texto campo-numero-cantidad"
-                      type="number"
-                      min="0.1"
-                      step="any"
+                      type="text"
+                      inputMode="text"
                       disabled={Boolean(unidadInfo.sinNumero)}
                       value={unidadInfo.sinNumero ? "" : ingrediente.cantidad_numero}
                       onChange={(evento) =>
                         actualizarIngrediente(indice, "cantidad_numero", evento.target.value)
                       }
-                      placeholder={unidadInfo.sinNumero ? "—" : "Ej. 1 o 250"}
-                      aria-label={`Cantidad numérica del ingrediente ${indice + 1}`}
+                      placeholder={unidadInfo.sinNumero ? "—" : "Ej. 1, 1/2 o 250"}
+                      aria-label={`Cantidad del ingrediente ${indice + 1}`}
                     />
                     <select
                       className="campo-select-receta"

@@ -27,6 +27,7 @@ export default function ListaCompras() {
 
   const [nombre, setNombre] = useState("");
   const [cantidad, setCantidad] = useState("");
+  const [avisoAlacena, setAvisoAlacena] = useState("");
 
   const faltantesDeFavoritas = useMemo(() => {
     const alacena = new Set(alacenaItems.map((item) => normalizar(item.nombre)));
@@ -50,6 +51,7 @@ export default function ListaCompras() {
   async function manejarEnvio(evento) {
     evento.preventDefault();
     if (!nombre.trim()) return;
+    setAvisoAlacena("");
     try {
       await agregarItem(nombre, cantidad);
       setNombre("");
@@ -57,6 +59,42 @@ export default function ListaCompras() {
     } catch {
       // el error queda reflejado en el estado `error` del hook
     }
+  }
+
+  async function manejarAlternarComprado(id) {
+    const resultado = await alternarComprado(id);
+    if (resultado?.comprado) {
+      setAvisoAlacena(
+        resultado.agregadoAlacena
+          ? `✅ «${resultado.nombre}» se marcó como comprado y se agregó a tu alacena.`
+          : `✅ «${resultado.nombre}» se marcó como comprado (ya se encontraba en tu alacena).`
+      );
+    } else {
+      setAvisoAlacena("");
+    }
+  }
+
+  async function manejarQuitarItem(id) {
+    const resultado = await quitarItem(id);
+    if (resultado?.eraComprado) {
+      setAvisoAlacena(
+        `✅ «${resultado.nombre}» se quitó de la lista y quedó guardado en tu alacena.`
+      );
+    }
+  }
+
+  async function manejarLimpiarComprados() {
+    const resultado = await limpiarComprados();
+    if (resultado && resultado.eliminados > 0) {
+      setAvisoAlacena(
+        `✅ Se quitaron ${resultado.eliminados} producto(s) comprado(s) y se guardaron en tu alacena.`
+      );
+    }
+  }
+
+  async function manejarLimpiarTodo() {
+    setAvisoAlacena("");
+    await limpiarTodo();
   }
 
   if (!usuario) {
@@ -88,7 +126,7 @@ export default function ListaCompras() {
     <section>
       <h1 className="titulo-vista">Lista de compras</h1>
       <p className="subtitulo">
-        Anota lo que te falta para tus recetas y márcalo conforme lo compres.
+        Anota lo que te falta para tus recetas. Al marcar productos como comprados o quitarlos, se agregan automáticamente a tu alacena.
       </p>
 
       <div className="caja" style={{ marginBottom: "22px" }}>
@@ -117,6 +155,13 @@ export default function ListaCompras() {
         {error && (
           <p className="mensaje-form-receta error" role="alert" style={{ marginTop: "12px" }}>
             {error}
+          </p>
+        )}
+
+        {avisoAlacena && (
+          <p className="compras-aviso-alacena" role="status">
+            <span>{avisoAlacena}</span>{" "}
+            <Link to="/ingredientes">Ver en mi alacena →</Link>
           </p>
         )}
 
@@ -171,7 +216,7 @@ export default function ListaCompras() {
                     <input
                       type="checkbox"
                       checked={item.comprado}
-                      onChange={() => alternarComprado(item.id)}
+                      onChange={() => manejarAlternarComprado(item.id)}
                     />
                     <span>{item.nombre}</span>
                     {item.cantidad && (
@@ -181,7 +226,7 @@ export default function ListaCompras() {
                   <button
                     type="button"
                     className="compras-quitar"
-                    onClick={() => quitarItem(item.id)}
+                    onClick={() => manejarQuitarItem(item.id)}
                     aria-label={`Quitar ${item.nombre}`}
                     title={`Quitar ${item.nombre}`}
                   >
@@ -195,7 +240,7 @@ export default function ListaCompras() {
               <button
                 type="button"
                 className="boton-celeste"
-                onClick={limpiarComprados}
+                onClick={manejarLimpiarComprados}
                 disabled={totalComprados === 0}
               >
                 Quitar comprados ({totalComprados})
@@ -203,7 +248,7 @@ export default function ListaCompras() {
               <button
                 type="button"
                 className="boton-dorado"
-                onClick={limpiarTodo}
+                onClick={manejarLimpiarTodo}
               >
                 Vaciar lista
               </button>

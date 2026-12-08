@@ -7,6 +7,7 @@ import {
   obtenerComprasApi,
 } from "../services/api";
 import { normalizar } from "../utils/texto";
+import { notificarCambioAlacena } from "./useAlacena";
 import { useAuth } from "./useAuth";
 
 export function useListaCompras() {
@@ -108,14 +109,14 @@ export function useListaCompras() {
 
   const alternarComprado = useCallback(
     async (id) => {
-      if (!idUsuario) return;
+      if (!idUsuario) return null;
       const objetivo = items.find((item) => item.id === id);
-      if (!objetivo) return;
+      if (!objetivo) return null;
       const nuevoEstado = !objetivo.comprado;
 
       setError("");
       try {
-        await actualizarCompraApi(id, {
+        const respuesta = await actualizarCompraApi(id, {
           id_usuario: idUsuario,
           comprado: nuevoEstado,
         });
@@ -124,12 +125,21 @@ export function useListaCompras() {
             item.id === id ? { ...item, comprado: nuevoEstado } : item
           )
         );
+        if (nuevoEstado) {
+          notificarCambioAlacena();
+        }
+        return {
+          comprado: nuevoEstado,
+          nombre: objetivo.nombre,
+          agregadoAlacena: Boolean(respuesta?.agregadoAlacena),
+        };
       } catch (err) {
         setError(
           err instanceof Error
             ? err.message
             : "No se pudo actualizar el producto en Turso."
         );
+        return null;
       }
     },
     [idUsuario, items]
@@ -137,38 +147,55 @@ export function useListaCompras() {
 
   const quitarItem = useCallback(
     async (id) => {
-      if (!idUsuario) return;
+      if (!idUsuario) return null;
+      const objetivo = items.find((item) => item.id === id);
 
       setError("");
       try {
-        await eliminarCompraApi(id, idUsuario);
+        const respuesta = await eliminarCompraApi(id, idUsuario);
         setItems((prev) => prev.filter((item) => item.id !== id));
+        if (objetivo?.comprado) {
+          notificarCambioAlacena();
+        }
+        return {
+          nombre: objetivo?.nombre || "",
+          eraComprado: Boolean(objetivo?.comprado),
+          agregadoAlacena: Boolean(respuesta?.agregadoAlacena),
+        };
       } catch (err) {
         setError(
           err instanceof Error
             ? err.message
             : "No se pudo quitar el producto en Turso."
         );
+        return null;
       }
     },
-    [idUsuario]
+    [idUsuario, items]
   );
 
   const limpiarComprados = useCallback(async () => {
-    if (!idUsuario) return;
+    if (!idUsuario) return null;
+    const cantidadComprados = items.filter((item) => item.comprado).length;
 
     setError("");
     try {
-      await limpiarComprasApi(idUsuario, true);
+      const respuesta = await limpiarComprasApi(idUsuario, true);
       setItems((prev) => prev.filter((item) => !item.comprado));
+      notificarCambioAlacena();
+      return {
+        eliminados: respuesta?.eliminados ?? cantidadComprados,
+        agregadosAlacena: respuesta?.agregadosAlacena ?? 0,
+      };
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
           : "No se pudo limpiar los productos comprados en Turso."
       );
+      return null;
     }
-  }, [idUsuario]);
+  }, [idUsuario, items]);
 
   const limpiarTodo = useCallback(async () => {
     if (!idUsuario) return;

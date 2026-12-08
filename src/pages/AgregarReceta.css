@@ -105,7 +105,7 @@
 
 .cantidad-ingrediente-receta {
   display: grid;
-  grid-template-columns: 110px minmax(0, 1fr);
+  grid-template-columns: 135px minmax(0, 1fr);
   gap: 8px;
   min-width: 0;
 }

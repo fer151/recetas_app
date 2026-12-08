@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route, NavLink, Link } from "react-router-dom";
+import { BrowserRouter, Routes, Route, NavLink, Navigate } from "react-router-dom";
 import Inicio from "./pages/Inicio";
 import Ingredientes from "./pages/Ingredientes";
 import Recetas from "./pages/Recetas";
@@ -9,17 +9,6 @@ import AgregarReceta from "./pages/AgregarReceta";
 import Sesion from "./pages/Sesion";
 import { useAuth } from "./hooks/useAuth";
 import "./movil.css";
-
-function NoEncontrada() {
-  return (
-    <section>
-      <h1 className="titulo-vista">Página no encontrada</h1>
-      <p className="subtitulo">
-        La ruta que buscas no existe. <Link to="/">Volver al inicio</Link>
-      </p>
-    </section>
-  );
-}
 
 // Opciones del menú lateral. Cada una tiene una ruta, un texto y un ícono.
 const menu = [
@@ -140,7 +129,7 @@ export default function App() {
             <Route path="/compras" element={<ListaCompras />} />
             <Route path="/agregar-receta" element={<AgregarReceta />} />
             <Route path="/sesion" element={<Sesion />} />
-            <Route path="*" element={<NoEncontrada />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
       </div>

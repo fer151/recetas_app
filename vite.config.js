@@ -18,6 +18,9 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons.svg'],
+      workbox: {
+        navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//],
+      },
       manifest: {
         name: 'Cocina Fácil',
         short_name: 'Cocina Fácil',

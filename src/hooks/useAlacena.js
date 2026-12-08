@@ -8,6 +8,14 @@ import { emojiDe } from "../utils/emojisIngrediente";
 import { normalizar } from "../utils/texto";
 import { useAuth } from "./useAuth";
 
+export const EVENTO_ALACENA_REMOTA = "alacena-remota-actualizada";
+
+export function notificarCambioAlacena() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(EVENTO_ALACENA_REMOTA));
+  }
+}
+
 export function useAlacena() {
   const { usuario } = useAuth();
   const idUsuario = usuario?.id_usuario || null;
@@ -18,7 +26,7 @@ export function useAlacena() {
   useEffect(() => {
     let activa = true;
 
-    async function cargarRemoto() {
+    async function cargarRemoto(mostrarCarga = true) {
       if (!idUsuario) {
         if (activa) {
           setIngredientes([]);
@@ -28,7 +36,7 @@ export function useAlacena() {
         return;
       }
 
-      setCargando(true);
+      if (mostrarCarga) setCargando(true);
       setError("");
       try {
         const remotos = await obtenerAlacenaApi(idUsuario);
@@ -45,13 +53,19 @@ export function useAlacena() {
           );
         }
       } finally {
-        if (activa) setCargando(false);
+        if (activa && mostrarCarga) setCargando(false);
       }
     }
 
-    cargarRemoto();
+    const alSincronizar = () => {
+      cargarRemoto(false);
+    };
+
+    cargarRemoto(true);
+    window.addEventListener(EVENTO_ALACENA_REMOTA, alSincronizar);
     return () => {
       activa = false;
+      window.removeEventListener(EVENTO_ALACENA_REMOTA, alSincronizar);
     };
   }, [idUsuario]);
 
@@ -82,6 +96,7 @@ export function useAlacena() {
           emoji,
         });
         setIngredientes((prev) => [...prev, creado]);
+        notificarCambioAlacena();
         return { ok: true, item: creado };
       } catch (err) {
         if (err?.estado === 409) {
@@ -106,6 +121,7 @@ export function useAlacena() {
         setError("");
         await eliminarAlacenaApi(id, idUsuario);
         setIngredientes((prev) => prev.filter((i) => i.id !== id));
+        notificarCambioAlacena();
         return true;
       } catch (err) {
         setError(

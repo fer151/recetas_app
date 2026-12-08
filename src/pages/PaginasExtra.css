@@ -141,6 +141,105 @@
   border-top: 1px solid var(--celeste);
 }
 
+.compras-aviso-alacena {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #edf9f0;
+  border: 1.5px solid #8ad29c;
+  color: #1f5f31;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.compras-aviso-alacena a {
+  color: var(--dorado-oscuro);
+  font-weight: 800;
+}
+
+/* Filtro de recetas desde la Alacena */
+.alacena-filtro-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.alacena-filtro-categoria {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  color: var(--texto);
+}
+
+.alacena-select-categoria {
+  padding: 9px 16px;
+  border: 2px solid var(--celeste-fuerte);
+  border-radius: 30px;
+  background-color: var(--blanco);
+  color: var(--texto);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.alacena-select-categoria:focus {
+  outline: none;
+  border-color: var(--dorado);
+  box-shadow: 0 0 0 4px rgba(212, 160, 23, 0.15);
+}
+
+.alacena-filtro-resultados {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--celeste-fuerte);
+}
+
+.alacena-check-completas {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.alacena-filtro-mensaje {
+  text-align: center;
+  padding: 18px;
+  color: var(--texto-suave);
+  background: var(--celeste-claro);
+  border: 1.5px dashed var(--celeste-fuerte);
+  border-radius: 12px;
+}
+
+.alacena-coincidencia {
+  margin: 8px 0 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  width: fit-content;
+}
+
+.alacena-coincidencia.completa {
+  background: #e9f9ee;
+  border: 1px solid #7bc890;
+  color: #1f6332;
+}
+
+.alacena-coincidencia.parcial {
+  background: var(--celeste);
+  border: 1px solid var(--celeste-fuerte);
+  color: var(--texto);
+}
+
 /* Sello de certificación Chef y cuenta personal */
 .sello-chef {
   display: inline-flex;
@@ -259,6 +358,101 @@
 
 .sesion-permisos {
   margin-bottom: 12px;
+}
+
+/* Mis recetas subidas en Mi sesión */
+.mis-recetas-lista {
+  display: grid;
+  gap: 18px;
+}
+
+.mis-recetas-item {
+  padding: 20px 22px;
+}
+
+.mis-recetas-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.mis-recetas-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.boton-borrar-receta {
+  background-color: #fff2f2;
+  color: #a52c28;
+  border: 2px solid #d9534f;
+  border-radius: 30px;
+  padding: 9px 18px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.boton-borrar-receta:hover {
+  background-color: #d9534f;
+  color: var(--blanco);
+  transform: translateY(-2px);
+}
+
+.mis-recetas-confirmar {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background-color: #fff4f4;
+  border: 1.5px solid #d9534f;
+  color: #7c1f1c;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.mis-recetas-confirmar-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.boton-confirmar-peligro {
+  background-color: #d9534f;
+  color: var(--blanco);
+  border: none;
+  border-radius: 30px;
+  padding: 9px 18px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.boton-confirmar-peligro:hover {
+  background-color: #b52b27;
+}
+
+.mis-recetas-edicion-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--celeste-fuerte);
+}
+
+.mis-recetas-edicion-titulo h3 {
+  color: var(--dorado-oscuro);
+  font-family: var(--fuente-titulos);
+  font-size: 20px;
 }
 
 @media (max-width: 650px) {

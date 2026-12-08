@@ -1,13 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import FotoReceta from "../components/FotoReceta";
+import { CATEGORIAS } from "../data/categorias";
 import { INGREDIENTES_SUGERIDOS } from "../data/ingredientes";
 import { useAlacena } from "../hooks/useAlacena";
 import { useAuth } from "../hooks/useAuth";
+import { useRecetas } from "../hooks/useRecetas";
 import { emojiDe } from "../utils/emojisIngrediente";
+import { evaluarDisponibilidadReceta } from "../utils/ingredientesDisponibles";
 import { normalizar } from "../utils/texto";
+import "./PaginasExtra.css";
 
 const POR_ESTANTE = 5;
 const MIN_ESTANTES = 3;
+const CATEGORIA_TODAS = "todas";
 
 export default function Ingredientes() {
   const { usuario } = useAuth();
@@ -18,9 +24,18 @@ export default function Ingredientes() {
     agregarIngrediente,
     quitarIngrediente,
   } = useAlacena();
+  const {
+    recetas,
+    cargando: cargandoRecetas,
+    error: errorRecetas,
+  } = useRecetas();
+
   const [texto, setTexto] = useState("");
   const [saliendo, setSaliendo] = useState([]);
   const [repetido, setRepetido] = useState(null);
+  const [filtrarRecetas, setFiltrarRecetas] = useState(false);
+  const [categoriaSeleccionada, setCategoriaSeleccionada] = useState(CATEGORIA_TODAS);
+  const [soloCompletas, setSoloCompletas] = useState(false);
   const temporizadoresRef = useRef([]);
 
   useEffect(() => {
@@ -29,6 +44,60 @@ export default function Ingredientes() {
       temporizadores.forEach(clearTimeout);
     };
   }, []);
+
+  const opcionesCategorias = useMemo(() => {
+    const mapa = new Map();
+    for (const cat of CATEGORIAS) {
+      if (cat.slug !== "sorprendeme") {
+        mapa.set(cat.slug, cat.nombre);
+      }
+    }
+    for (const receta of recetas) {
+      const clave = receta.categoria || normalizar(receta.categoriaNombre || "");
+      if (clave && clave !== "sorprendeme" && !mapa.has(clave)) {
+        mapa.set(clave, receta.categoriaNombre || clave);
+      }
+    }
+    return [...mapa.entries()].map(([slug, nombre]) => ({ slug, nombre }));
+  }, [recetas]);
+
+  const nombresAlacena = useMemo(
+    () => ingredientes.map((i) => i.nombre).filter(Boolean),
+    [ingredientes]
+  );
+
+  const recetasConAlacena = useMemo(() => {
+    if (!filtrarRecetas || nombresAlacena.length === 0) return [];
+
+    return recetas
+      .map((receta) => ({
+        receta,
+        evaluacion: evaluarDisponibilidadReceta(receta, nombresAlacena),
+      }))
+      .filter(({ receta, evaluacion }) => {
+        const cumpleIngredientes = soloCompletas
+          ? evaluacion.disponible
+          : evaluacion.disponiblesCount > 0;
+        if (!cumpleIngredientes) return false;
+
+        if (categoriaSeleccionada === CATEGORIA_TODAS) return true;
+        const claveReceta = receta.categoria || normalizar(receta.categoriaNombre || "");
+        return claveReceta === categoriaSeleccionada;
+      })
+      .sort((a, b) => {
+        if (a.evaluacion.disponible !== b.evaluacion.disponible) {
+          return a.evaluacion.disponible ? -1 : 1;
+        }
+        const propA = a.evaluacion.totalCount
+          ? a.evaluacion.disponiblesCount / a.evaluacion.totalCount
+          : 0;
+        const propB = b.evaluacion.totalCount
+          ? b.evaluacion.disponiblesCount / b.evaluacion.totalCount
+          : 0;
+        if (propB !== propA) return propB - propA;
+        return b.evaluacion.disponiblesCount - a.evaluacion.disponiblesCount;
+      });
+  }, [filtrarRecetas, nombresAlacena, recetas, categoriaSeleccionada, soloCompletas]);
 
   function programar(callback, ms) {
     const id = setTimeout(callback, ms);
@@ -124,6 +193,131 @@ export default function Ingredientes() {
           <p className="mensaje-form-receta error" role="alert" style={{ marginTop: "12px" }}>
             {error}
           </p>
+        )}
+      </div>
+
+      {/* FILTRO DE RECETAS POR INGREDIENTES DE LA ALACENA Y CATEGORÍA */}
+      <div className="caja alacena-filtro-caja">
+        <div className="alacena-filtro-barra">
+          <button
+            type="button"
+            className={filtrarRecetas ? "boton-celeste" : "boton-dorado"}
+            onClick={() => setFiltrarRecetas((prev) => !prev)}
+          >
+            {filtrarRecetas
+              ? "✕ Ocultar recetas filtradas"
+              : "🍳 Filtrar recetas con mi alacena"}
+          </button>
+
+          <label className="alacena-filtro-categoria">
+            <span>Categoría:</span>
+            <select
+              className="alacena-select-categoria"
+              value={categoriaSeleccionada}
+              onChange={(e) => {
+                setCategoriaSeleccionada(e.target.value);
+                if (!filtrarRecetas) setFiltrarRecetas(true);
+              }}
+              aria-label="Filtrar recetas por categoría"
+            >
+              <option value={CATEGORIA_TODAS}>Todas las categorías</option>
+              {opcionesCategorias.map((cat) => (
+                <option key={cat.slug} value={cat.slug}>
+                  {cat.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {filtrarRecetas && (
+          <div className="alacena-filtro-resultados">
+            <label className="alacena-check-completas">
+              <input
+                type="checkbox"
+                checked={soloCompletas}
+                onChange={(e) => setSoloCompletas(e.target.checked)}
+              />
+              <span>Mostrar solo recetas donde tengo todos los ingredientes</span>
+            </label>
+
+            {cargandoRecetas ? (
+              <p className="alacena-filtro-mensaje">Cargando recetas desde Turso…</p>
+            ) : errorRecetas ? (
+              <p className="mensaje-form-receta error" role="alert">
+                {errorRecetas}
+              </p>
+            ) : nombresAlacena.length === 0 ? (
+              <p className="alacena-filtro-mensaje">
+                Tu alacena está vacía. Agrega ingredientes arriba para encontrar recetas compatibles.
+              </p>
+            ) : recetasConAlacena.length === 0 ? (
+              <p className="alacena-filtro-mensaje">
+                No se encontraron recetas{" "}
+                {categoriaSeleccionada !== CATEGORIA_TODAS ? "en esta categoría " : ""}
+                {soloCompletas
+                  ? "que puedas preparar al 100% con tu alacena actual."
+                  : "que incluyan los ingredientes actuales de tu alacena."}
+              </p>
+            ) : (
+              <>
+                <p className="compras-resumen" style={{ marginBottom: "14px" }}>
+                  Se encontraron <strong>{recetasConAlacena.length}</strong>{" "}
+                  {recetasConAlacena.length === 1 ? "receta" : "recetas"} con los ingredientes de tu alacena.
+                </p>
+
+                <div className="top-cuadricula">
+                  {recetasConAlacena.map(({ receta, evaluacion }) => (
+                    <article className="top-tarjeta" key={receta.id}>
+                      <div>
+                        <div className="top-cabecera">
+                          <FotoReceta receta={receta} clase="top-foto" />
+                          <div className="top-info">
+                            <h3>{receta.nombre}</h3>
+                            <p className="top-meta">
+                              {receta.categoriaNombre}
+                              {receta.tiempo ? ` · ${receta.tiempo} min` : ""}
+                            </p>
+                            {receta.certificada && (
+                              <span className="sello-chef sello-chico">
+                                🏅 Certificada por Chef
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <p
+                          className={
+                            evaluacion.disponible
+                              ? "alacena-coincidencia completa"
+                              : "alacena-coincidencia parcial"
+                          }
+                        >
+                          {evaluacion.disponible
+                            ? `✅ Tienes todos los ingredientes (${evaluacion.totalCount}/${evaluacion.totalCount})`
+                            : `🧂 Tienes ${evaluacion.disponiblesCount} de ${evaluacion.totalCount} ingredientes`}
+                        </p>
+
+                        {receta.descripcion && (
+                          <p className="top-descripcion">{receta.descripcion}</p>
+                        )}
+                      </div>
+
+                      <div className="top-pie">
+                        <Link
+                          to={`/recetas/${receta.categoria || "sorprendeme"}`}
+                          state={{ recetaNombre: receta.nombre }}
+                          className="boton-dorado top-enlace"
+                        >
+                          Ver receta
+                        </Link>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         )}
       </div>
 

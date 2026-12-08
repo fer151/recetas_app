@@ -10,7 +10,6 @@ import { useAuth } from "../hooks/useAuth";
 import { useCalificaciones } from "../hooks/useCalificaciones";
 import { useAlacena } from "../hooks/useAlacena";
 import { useListaCompras } from "../hooks/useListaCompras";
-import { evaluarDisponibilidadReceta } from "../utils/ingredientesDisponibles";
 import { normalizar } from "../utils/texto";
 
 // "1. Picar. 2. Sofreír." o líneas separadas -> ["Picar.", "Sofreír."]
@@ -31,6 +30,24 @@ function separarPasos(texto = "") {
     .filter(Boolean);
 }
 
+function mezclarConSemilla(arreglo, semillaInicial) {
+  const copia = [...arreglo];
+  let estado = (semillaInicial || 1) >>> 0;
+  const aleatorio = () => {
+    estado = (estado + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(estado ^ (estado >>> 15), 1 | estado);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = copia.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(aleatorio() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+const MAX_RECETAS_SORPRESA = 10;
+
 function PanelRecetas({ categoria, recetas, cargando, error, recetaInicial }) {
   const esSorpresa = categoria.slug === "sorprendeme";
   const { esFavorita, alternarFavorita } = useFavoritos();
@@ -38,29 +55,35 @@ function PanelRecetas({ categoria, recetas, cargando, error, recetaInicial }) {
   const { ingredientes: alacenaItems } = useAlacena();
   const { usuario } = useAuth();
   const { obtenerResumen, calificarReceta } = useCalificaciones();
+  const [semillaSorpresa, setSemillaSorpresa] = useState(
+    () => Math.floor(Math.random() * 2147483647) + 1
+  );
 
   const alacenaNombres = useMemo(
     () => alacenaItems.map((item) => item.nombre).filter(Boolean),
     [alacenaItems]
   );
 
-  // "Sorpréndeme" filtra únicamente las recetas que tienen todos sus ingredientes disponibles en la alacena
+  // En "Sorpréndeme" se muestran únicamente hasta 10 recetas al azar en cada visita
   const lista = useMemo(() => {
     if (!esSorpresa) {
       return recetas.filter((receta) => receta.categoria === categoria.slug);
     }
-    return recetas.filter(
-      (receta) => evaluarDisponibilidadReceta(receta, alacenaNombres).disponible
+    const mezcladas = mezclarConSemilla(recetas, semillaSorpresa);
+    if (!recetaInicial) {
+      return mezcladas.slice(0, MAX_RECETAS_SORPRESA);
+    }
+    const objetivo = mezcladas.find(
+      (r) => normalizar(r.nombre) === normalizar(recetaInicial)
     );
-  }, [esSorpresa, recetas, categoria.slug, alacenaNombres]);
+    if (!objetivo) {
+      return mezcladas.slice(0, MAX_RECETAS_SORPRESA);
+    }
+    const resto = mezcladas.filter((r) => r.id !== objetivo.id);
+    return [objetivo, ...resto.slice(0, MAX_RECETAS_SORPRESA - 1)];
+  }, [esSorpresa, recetas, categoria.slug, semillaSorpresa, recetaInicial]);
 
-  // Receta seleccionada (en Sorpréndeme empieza una al azar, salvo que venga una específica)
-  const [nombreSeleccionado, setNombreSeleccionado] = useState(() => {
-    if (recetaInicial) return recetaInicial;
-    return esSorpresa
-      ? lista[Math.floor(Math.random() * lista.length)]?.nombre
-      : lista[0]?.nombre;
-  });
+  const [nombreSeleccionado, setNombreSeleccionado] = useState(() => recetaInicial || "");
 
   const seleccionada =
     lista.find((receta) => normalizar(receta.nombre) === normalizar(nombreSeleccionado)) ||
@@ -100,9 +123,16 @@ function PanelRecetas({ categoria, recetas, cargando, error, recetaInicial }) {
   }
 
   function elegirOtraSorpresa() {
-    if (lista.length <= 1) return;
-    const candidatas = lista.filter((r) => r.id !== seleccionada?.id);
-    const siguiente = candidatas[Math.floor(Math.random() * candidatas.length)];
+    if (recetas.length <= 1) return;
+    const idActual = seleccionada?.id;
+    const nuevaSemilla = Math.floor(Math.random() * 2147483647) + 1;
+    const diezNuevas = mezclarConSemilla(recetas, nuevaSemilla).slice(
+      0,
+      MAX_RECETAS_SORPRESA
+    );
+    const candidatas = diezNuevas.filter((r) => r.id !== idActual);
+    const siguiente = candidatas[0] || diezNuevas[0];
+    setSemillaSorpresa(nuevaSemilla);
     if (siguiente) {
       setNombreSeleccionado(siguiente.nombre);
     }
@@ -227,13 +257,13 @@ function PanelRecetas({ categoria, recetas, cargando, error, recetaInicial }) {
       {esSorpresa && (
         <div className="sorprendeme-banner">
           <div>
-            <strong>🎲 Filtrado por tus ingredientes disponibles:</strong>{" "}
+            <strong>🎲 Selección aleatoria:</strong>{" "}
             {lista.length > 0
-              ? `tienes los ingredientes para preparar ${lista.length} receta${lista.length === 1 ? "" : "s"} (${alacenaNombres.length} en tu alacena).`
-              : `con tus ${alacenaNombres.length} ingredientes actuales en la alacena todavía no se completa ninguna receta.`}
+              ? `mostrando ${lista.length} receta${lista.length === 1 ? "" : "s"} en orden aleatorio.`
+              : "cargando recetas sorpresa…"}
           </div>
           <div className="sorprendeme-controles">
-            {lista.length > 1 && (
+            {recetas.length > 1 && (
               <button
                 type="button"
                 className="boton-dorado"
@@ -242,9 +272,6 @@ function PanelRecetas({ categoria, recetas, cargando, error, recetaInicial }) {
                 🎲 Otra sorpresa
               </button>
             )}
-            <Link to="/ingredientes" className="boton-celeste sorprendeme-enlace">
-              🧂 Ir a mi alacena
-            </Link>
           </div>
         </div>
       )}
@@ -259,19 +286,9 @@ function PanelRecetas({ categoria, recetas, cargando, error, recetaInicial }) {
       {lista.length === 0 ? (
         !cargando && (
           <div className="sin-resultados">
-            {esSorpresa ? (
-              <>
-                <p style={{ marginBottom: "14px" }}>
-                  No hay recetas que coincidan al 100% con los ingredientes de tu alacena.
-                  Agrega más ingredientes en <strong>Mis ingredientes</strong> para desbloquear sugerencias.
-                </p>
-                <Link to="/ingredientes" className="boton-dorado sorprendeme-enlace">
-                  Agregar ingredientes a mi alacena
-                </Link>
-              </>
-            ) : (
-              "Aún no hay recetas en esta categoría 🍽️"
-            )}
+            {esSorpresa
+              ? "Aún no hay recetas publicadas en el recetario 🍽️"
+              : "Aún no hay recetas en esta categoría 🍽️"}
           </div>
         )
       ) : (
@@ -472,7 +489,7 @@ export default function Recetas() {
   // key: al cambiar de categoría, el panel se reinicia por completo
   return (
     <PanelRecetas
-      key={`${categoria.slug}:${recetaInicial}`}
+      key={`${categoria.slug}:${location.key}:${recetaInicial}`}
       categoria={categoria}
       recetas={recetas}
       cargando={cargando}

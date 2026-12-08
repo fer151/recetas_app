@@ -61,6 +61,35 @@ export async function crearReceta(datos) {
   );
 }
 
+export async function obtenerMisRecetasApi(idUsuario) {
+  const recetas = await solicitarJson(
+    `/recetas?id_usuario=${encodeURIComponent(idUsuario)}`,
+    {},
+    "No se pudieron cargar tus recetas."
+  );
+  return Array.isArray(recetas) ? recetas : [];
+}
+
+export async function actualizarRecetaApi(idReceta, datos) {
+  return solicitarJson(
+    `/recetas/${encodeURIComponent(idReceta)}`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    },
+    "No se pudo actualizar la receta."
+  );
+}
+
+export async function eliminarRecetaApi(idReceta, idUsuario) {
+  return solicitarJson(
+    `/recetas/${encodeURIComponent(idReceta)}?id_usuario=${encodeURIComponent(idUsuario)}`,
+    { method: "DELETE" },
+    "No se pudo borrar la receta."
+  );
+}
+
 export async function iniciarSesionApi(credenciales) {
   return solicitarJson(
     "/auth/login",
